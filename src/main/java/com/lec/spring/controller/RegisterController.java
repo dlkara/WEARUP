@@ -4,11 +4,13 @@ import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.BrandAttachment;
 import com.lec.spring.domain.User;
 import com.lec.spring.domain.UserValidator;
+import com.lec.spring.security.UsernamePolicy;
 import com.lec.spring.service.BrandAttachmentService;
 import com.lec.spring.service.BrandService;
 import com.lec.spring.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -35,17 +37,20 @@ public class RegisterController {
     private final BrandService brandService;
     private final BrandAttachmentService brandAttachmentService;
     private final UserValidator userValidator;
+    private final UsernamePolicy usernamePolicy;
 
     public RegisterController(
             UserService userService,
             BrandService brandService,
             BrandAttachmentService brandAttachmentService,
-            UserValidator userValidator
+            UserValidator userValidator,
+            UsernamePolicy usernamePolicy
     ) {
         this.userService = userService;
         this.brandService = brandService;
         this.brandAttachmentService = brandAttachmentService;
         this.userValidator = userValidator;
+        this.usernamePolicy = usernamePolicy;
     }
 
     @InitBinder
@@ -77,7 +82,13 @@ public class RegisterController {
             return "register/user";
         }
 
-        redirectAttributes.addFlashAttribute("result", userService.register(user));
+        try {
+            redirectAttributes.addFlashAttribute("result", userService.register(user));
+        } catch (DuplicateKeyException e) {
+            // - 동시에 같은 아이디로 가입하면 DB의 UNIQUE 제약에서 걸림
+            result.rejectValue("username", null, "이미 존재하는 아이디입니다.");
+            return "register/user";
+        }
         return "redirect:/register/registerOk";
     }
     
@@ -100,14 +111,10 @@ public class RegisterController {
         // 1. 입력값 검증
         boolean hasError  = false;
         
-        // 1-1) 아이디 필수 입력
-        if (brand.getUsername() == null || brand.getUsername().trim().isEmpty()) {
-            redirectAttributes.addFlashAttribute("error_username", "아이디는 필수입니다.");
-            hasError = true;
-        }
-        // 1-2) 아이디 중복 확인
-        if (brandService.isExist(brand.getUsername())) {
-            redirectAttributes.addFlashAttribute("error_username", "이미 사용 중인 아이디입니다.");
+        // 1-1) 아이디 필수 입력, 1-2) 회원·브랜드 전체에서 중복 확인
+        String usernameError = usernamePolicy.rejectReason(brand.getUsername());
+        if (usernameError != null) {
+            redirectAttributes.addFlashAttribute("error_username", usernameError);
             hasError = true;
         }
         // 1-3) 비밀번호 필수 입력
@@ -144,7 +151,13 @@ public class RegisterController {
         }
 
         // 3. 회원가입 먼저 수행 (brand.id가 생성됨)
-        redirectAttributes.addFlashAttribute("result", brandService.register(brand));
+        try {
+            redirectAttributes.addFlashAttribute("result", brandService.register(brand));
+        } catch (DuplicateKeyException e) {
+            // - 아이디 또는 브랜드명이 DB의 UNIQUE 제약과 충돌
+            redirectAttributes.addFlashAttribute("error_username", "이미 사용 중인 아이디 또는 브랜드명입니다.");
+            return "redirect:/register/brand";
+        }
 
         // 4. 첨부파일 저장 (로고 업로드)
         if (logo != null && !logo.isEmpty()) {

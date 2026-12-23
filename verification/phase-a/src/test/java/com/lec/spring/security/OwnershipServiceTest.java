@@ -41,7 +41,8 @@ class OwnershipServiceTest {
         items = mock(ItemRepository.class);
         itemAttachments = mock(ItemAttachmentRepository.class);
         postAttachments = mock(PostAttachmentService.class);
-        access = new ResourceAccess(posts, attachments, items);
+        access = new ResourceAccess(posts, attachments, items,
+                mock(CommentRepository.class), mock(RentalRepository.class), mock(BrandAttachmentRepository.class));
         SqlSession session = mock(SqlSession.class);
         when(session.getMapper(PostRepository.class)).thenReturn(posts);
         when(session.getMapper(UserRepository.class)).thenReturn(mock(UserRepository.class));

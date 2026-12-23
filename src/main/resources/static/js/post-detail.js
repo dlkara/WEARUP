@@ -41,7 +41,6 @@ $(function () {
         // 전달할 parameter 들 준비
         const data = {
             "post_id": id,
-            "user_id": logged_id,
             "content": content
         };
 
@@ -52,7 +51,7 @@ $(function () {
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
             },
-            body: `post_id=${id}&user_id=${logged_id}&content=${encodeURIComponent(content)}`,
+            body: `post_id=${id}&content=${encodeURIComponent(content)}`,
         }).then(response => response.json())
             .then(data => {
                 if (data.status !== "OK") {
