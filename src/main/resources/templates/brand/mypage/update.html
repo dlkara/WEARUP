@@ -68,6 +68,7 @@
 				</label>
 				<input type="file" id="logo" name="logo" class="file-upload-input" accept="image/*">
 				<div class="selected-file" id="selectedFileName"></div>
+				<div class="field-error" th:if="${error_logo}" th:text="${error_logo}"></div>
 			</div>
 		</div>
 

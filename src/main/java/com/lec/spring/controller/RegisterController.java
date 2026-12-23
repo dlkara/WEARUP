@@ -7,6 +7,7 @@ import com.lec.spring.domain.UserValidator;
 import com.lec.spring.security.UsernamePolicy;
 import com.lec.spring.service.BrandAttachmentService;
 import com.lec.spring.service.BrandService;
+import com.lec.spring.service.FileStorageService;
 import com.lec.spring.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,12 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/register")
@@ -38,19 +34,22 @@ public class RegisterController {
     private final BrandAttachmentService brandAttachmentService;
     private final UserValidator userValidator;
     private final UsernamePolicy usernamePolicy;
+    private final FileStorageService fileStorageService;
 
     public RegisterController(
             UserService userService,
             BrandService brandService,
             BrandAttachmentService brandAttachmentService,
             UserValidator userValidator,
-            UsernamePolicy usernamePolicy
+            UsernamePolicy usernamePolicy,
+            FileStorageService fileStorageService
     ) {
         this.userService = userService;
         this.brandService = brandService;
         this.brandAttachmentService = brandAttachmentService;
         this.userValidator = userValidator;
         this.usernamePolicy = usernamePolicy;
+        this.fileStorageService = fileStorageService;
     }
 
     @InitBinder
@@ -139,6 +138,12 @@ public class RegisterController {
             hasError = true;
         }
         
+        // 1-7) 로고는 선택이지만 올렸다면 이미지여야 함
+        if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
+            redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);
+            hasError = true;
+        }
+        
         // 2. 검증 실패 시 리다이렉트
         if (hasError) {
             redirectAttributes.addFlashAttribute("username", brand.getUsername());
@@ -161,16 +166,9 @@ public class RegisterController {
 
         // 4. 첨부파일 저장 (로고 업로드)
         if (logo != null && !logo.isEmpty()) {
-            String originalName = logo.getOriginalFilename();
-            String newFileName = UUID.randomUUID() + "_" + originalName;
-            Path uploadPath = Paths.get(System.getProperty("user.dir"), uploadDirBrand);
-            File newFile = uploadPath.resolve(newFileName).toFile();
-
+            FileStorageService.StoredFile stored;
             try {
-                if (!Files.exists(uploadPath)) {
-                    Files.createDirectories(uploadPath);
-                }
-                logo.transferTo(newFile);
+                stored = fileStorageService.store(uploadDirBrand, logo);
             } catch (IOException e) {
                 redirectAttributes.addFlashAttribute("error", "파일 저장 중 오류가 발생했습니다.");
                 return "redirect:/register/brand";
@@ -178,8 +176,8 @@ public class RegisterController {
 
             BrandAttachment attachment = new BrandAttachment();
             attachment.setBrandId(brand.getId());
-            attachment.setSourcename(originalName);
-            attachment.setFilename(newFileName);
+            attachment.setSourcename(stored.sourcename());
+            attachment.setFilename(stored.filename());
 
             brandAttachmentService.save(attachment);
         }

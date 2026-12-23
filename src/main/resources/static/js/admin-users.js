@@ -107,21 +107,22 @@ $(function() {
 		list.forEach(r => {
 			const $tr = $('<tr>');
 
+			// - 회원·브랜드가 입력한 값은 HTML로 해석되지 않도록 text()로만 출력
 			// ID (사용자 ID 스타일 적용)
-			$tr.append(`<td><span class="user-id">${r.userId}</span></td>`);
+			$tr.append($('<td>').append($('<span class="user-id">').text(r.userId)));
 
 			// 사용자 계정명
-			$tr.append(`<td>${r.username}</td>`);
+			$tr.append($('<td>').text(r.username));
 
 			// 상품명
-			$tr.append(`<td>${r.itemName}</td>`);
+			$tr.append($('<td>').text(r.itemName));
 
 			// 초과일 (빨간색으로 강조)
-			$tr.append(`<td><span class="overdue-days">${r.overdueDate}일</span></td>`);
+			$tr.append($('<td>').append($('<span class="overdue-days">').text(`${r.overdueDate}일`)));
 
 			// 반납 상태 (상태별 배지 스타일)
 			const statusClass = r.status.toLowerCase();
-			$tr.append(`<td><span class="rental-status ${statusClass}">${r.status}</span></td>`);
+			$tr.append($('<td>').append($('<span class="rental-status">').addClass(statusClass).text(r.status)));
 
 			// 정지 해제 버튼
 			$tr.append(

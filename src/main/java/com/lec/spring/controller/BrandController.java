@@ -7,6 +7,7 @@ import com.lec.spring.domain.BrandMypageValidator;
 import com.lec.spring.domain.Rental;
 import com.lec.spring.service.BrandAttachmentService;
 import com.lec.spring.service.BrandService;
+import com.lec.spring.service.FileStorageService;
 import com.lec.spring.service.RentalService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,11 +22,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/brand")
@@ -35,16 +33,18 @@ public class BrandController {
     private final PasswordEncoder passwordEncoder;
     private final BrandAttachmentService brandAttachmentService;
     private final RentalService rentalService;
+    private final FileStorageService fileStorageService;
 
     // 업로드 디렉토리 설정값 주입
     @Value("${app.upload.path.brand}")
     private String uploadDirBrand;
 
-    public BrandController(BrandService brandService, PasswordEncoder passwordEncoder, BrandAttachmentService brandAttachmentService, RentalService rentalService) {
+    public BrandController(BrandService brandService, PasswordEncoder passwordEncoder, BrandAttachmentService brandAttachmentService, RentalService rentalService, FileStorageService fileStorageService) {
         this.brandService = brandService;
         this.passwordEncoder = passwordEncoder;
         this.brandAttachmentService = brandAttachmentService;
         this.rentalService = rentalService;
+        this.fileStorageService = fileStorageService;
     }
 
     // 마이페이지 상세보기
@@ -87,6 +87,10 @@ public class BrandController {
         BrandMypageValidator validator = new BrandMypageValidator();
         validator.validatePasswords(password, password2, result);
         validator.validate(brand, result);
+        if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
+            redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);
+            result.reject("error_logo");
+        }
 
         if (result.hasErrors()) {
             showErrors(result);
@@ -118,33 +122,24 @@ public class BrandController {
 
             List<BrandAttachment> beforeImg = brandAttachmentService.findByBrandId(brandId);
 
-            for (int i = 0; i < beforeImg.size(); i++) {
-                BrandAttachment old = beforeImg.get(i);
-                File oldFile = Paths.get(System.getProperty("user.dir"), uploadDirBrand, old.getFilename()).toFile();
-
-                if (oldFile.exists()) {
-                    oldFile.delete();
-                }
-
-                brandAttachmentService.deleteById(old.getId());
+            // - 새 로고를 저장한 뒤에 이전 로고 삭제
+            FileStorageService.StoredFile stored;
+            try {
+                stored = fileStorageService.store(uploadDirBrand, logo);
+            } catch (IOException e) {
+                redirectAttributes.addFlashAttribute("error_logo", "파일 저장 중 오류가 발생했습니다.");
+                return "redirect:/brand/mypage/update";
             }
 
-            String originalName = logo.getOriginalFilename();
-            String newFileName = UUID.randomUUID() + "_" + originalName;
-
-            File newFile = Paths.get(System.getProperty("user.dir"), uploadDirBrand, newFileName).toFile();
-
-            try {
-                logo.transferTo(newFile);
-            } catch (IOException e) {
-                redirectAttributes.addFlashAttribute("error", "파일 저장 중 오류가 발생했습니다.");
-                return "redirect:/brand/mypage/update";
+            for (BrandAttachment old : beforeImg) {
+                brandAttachmentService.deleteById(old.getId());
+                fileStorageService.delete(uploadDirBrand, old.getFilename());
             }
 
             BrandAttachment newAttachment = new BrandAttachment();
             newAttachment.setBrandId(brandId);
-            newAttachment.setSourcename(originalName);
-            newAttachment.setFilename(newFileName);
+            newAttachment.setSourcename(stored.sourcename());
+            newAttachment.setFilename(stored.filename());
 
             brandAttachmentService.save(newAttachment);
         }

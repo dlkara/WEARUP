@@ -1,5 +1,8 @@
 server:
   port: 80
+  tomcat:
+    # - 한도를 조금 넘긴 요청은 연결을 끊지 않고 안내 화면을 보여줌
+    max-swallow-size: 50MB
 
 spring:
   application:
@@ -61,8 +64,9 @@ spring:
   servlet:
     multipart:
       # 파일 크기 제한 설정
-      max-file-size: 1000MB     # default = 1MB
-      max-request-size: 1000MB  #default = 10MB
+      # - 바꾸면 UploadErrorHandler의 안내 문구도 함께 수정
+      max-file-size: 5MB
+      max-request-size: 20MB
 
   # MyBatis 매퍼(mapper) 파일(*.xml) 위치 설정
 # src/main/resources 이하의 경로 지정
