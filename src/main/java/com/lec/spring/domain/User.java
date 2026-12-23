@@ -49,6 +49,10 @@ public class User {
 
 	private Plan plan;
 
+	// - 소셜 계정은 일반 로그인과 비밀번호 변경 대상이 아님
+	// - JSON 응답에 섞이지 않도록 getter 이름 규칙을 쓰지 않음
+	public boolean hasSocialLogin() { return provider != null; }
+
 	public Plan getPlan() { return plan; }
 	public void setPlan(Plan plan) { this.plan = plan; }
 

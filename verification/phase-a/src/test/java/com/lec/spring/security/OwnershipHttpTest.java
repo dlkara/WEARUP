@@ -60,6 +60,9 @@ class OwnershipHttpTest {
     @MockitoBean PostRepository posts;
     @MockitoBean PostAttachmentRepository attachments;
     @MockitoBean ItemRepository items;
+    @MockitoBean CommentRepository comments;
+    @MockitoBean RentalRepository rentals;
+    @MockitoBean BrandAttachmentRepository brandAttachments;
     @MockitoBean LoginFailureHandler loginFailureHandler;
     @MockitoBean LoginSuccessHandler loginSuccessHandler;
     @MockitoBean PrincipalOauth2UserService oauthUserService;

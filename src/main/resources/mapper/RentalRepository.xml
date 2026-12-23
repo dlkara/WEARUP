@@ -153,6 +153,7 @@
         UPDATE Rental
         SET returned_at = NOW(), status = 'RETURNED'
         WHERE id = #{id}
+          AND returned_at IS NULL
     </update>
 
     <!-- 연체 처리: 반납일이 지나고 아직 반납되지 않은 경우 상태 'OVERDUE' -->
@@ -169,6 +170,17 @@
         WHERE user_id = #{userId}
           AND returned_at IS NULL
           AND status IN ('RENTED', 'OVERDUE')
+    </select>
+
+    <!-- 특정 브랜드의 상품을 해당 회원이 연체 중인 건수 -->
+    <select id="countOverdueByBrandIdAndUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM Rental r
+                 JOIN Item i ON r.item_id = i.id
+        WHERE i.brand_id = #{brandId}
+          AND r.user_id = #{userId}
+          AND r.returned_at IS NULL
+          AND r.status = 'OVERDUE'
     </select>
 
     <update id="updateDelivered">

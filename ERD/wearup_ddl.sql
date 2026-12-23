@@ -144,7 +144,7 @@ CREATE TABLE User
     address        VARCHAR(100)                           NULL,
     address_detail VARCHAR(100)                           NULL,
     provider       VARCHAR(100)                           NULL,
-    provider_id    VARCHAR(100)                           NULL,
+    provider_id    VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
     signed_at      DATETIME                               NOT NULL DEFAULT now(),
     paid_at        DATETIME                               NULL,
     status_plan    ENUM ('ACTIVE', 'INACTIVE')            NOT NULL DEFAULT 'INACTIVE',
@@ -176,6 +176,15 @@ ALTER TABLE ItemAttachment
 
 ALTER TABLE Brand
     ADD CONSTRAINT UQ_brand UNIQUE (name);
+
+ALTER TABLE Brand
+    ADD CONSTRAINT UQ_brand_username UNIQUE (username);
+
+ALTER TABLE User
+    ADD CONSTRAINT UQ_user_username UNIQUE (username);
+
+ALTER TABLE User
+    ADD CONSTRAINT UQ_user_social UNIQUE (provider, provider_id);
 
 ALTER TABLE Brand
     ADD CONSTRAINT FK_Brand_TO_Authority

@@ -34,19 +34,13 @@ public class BrandServiceImpl implements BrandService {
     }
 
     // 브랜드 회원가입 처리
-    // 비밀번호 암호화 후 저장, BRAND 권한 부여
+    // 비밀번호 암호화 후 저장. BRAND 권한은 INSERT 문에서 지정
     @Override
     public int register(Brand brand) {
         brand.setUsername(brand.getUsername());
         brand.setPassword(passwordEncoder.encode(brand.getPassword()));
 
         brandRepository.save(brand);
-
-        // 권한 부여
-        Authority authority = authorityRepository.findByGrade("BRAND");
-        if (authority != null) {
-            authorityRepository.addAuthority(brand.getId(), authority.getId());
-        }
 
         return 1;
     }
@@ -60,7 +54,6 @@ public class BrandServiceImpl implements BrandService {
     // username 으로 브랜드 정보 조회
     @Override
     public Brand findByUsername(String username) {
-        System.out.println("brandRepository.findByUsername(username) : " + brandRepository.findByUsername(username));
         return brandRepository.findByUsername(username);
     }
 
