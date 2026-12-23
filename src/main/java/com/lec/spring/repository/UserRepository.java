@@ -8,6 +8,9 @@ public interface UserRepository {
     User findByUsername(String username);
     int save(User user); //사용자 등록
 
+    // 소셜 계정으로 회원 조회
+    User findBySocialAccount(@Param("provider") String provider, @Param("providerId") String providerId);
+
     User findById(Long id);
 
     void updateUserInfo(User user);

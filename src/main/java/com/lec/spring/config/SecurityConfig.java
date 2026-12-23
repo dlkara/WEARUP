@@ -71,13 +71,14 @@ public class SecurityConfig {
                         // - 첨부 변경 경로를 먼저 보호하고 상품 조회만 공개
                         .requestMatchers("/item/attachment/**").hasAuthority("BRAND")
                         .requestMatchers(HttpMethod.GET, "/item/**").permitAll()
+                        // - 댓글은 조회만 공개하고 작성·삭제는 로그인 필요
+                        .requestMatchers(HttpMethod.GET, "/comment/list/**").permitAll()
                         // 누구나 접근 가능
                         .requestMatchers(
                                 "/", "/error",
                                 "/login", "/register/**",
                                 "/css/**", "/js/**", "/images/**", "/upload/**", "/common/**",
                                 "/post/list", "/post/detail/**",
-                                "/comment/**",
                                 
                                 // DevTools PWA 메타파일 경로
                                 "/.well-known/**", "/appspecific/**"
@@ -137,6 +138,7 @@ public class SecurityConfig {
                                         .userService(principalOauth2UserService)
                                 )
                                 .successHandler(customOAuth2SuccessHandler)
+                                .failureHandler(loginFailureHandler)
                 ); // oauth2Login, 메소드 체이닝 끝
         
         return http.build(); // 지금까지 설정한 모든 보안 규칙을 하나로 묶어 스프링에 넘겨줌

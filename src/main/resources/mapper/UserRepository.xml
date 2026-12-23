@@ -39,11 +39,18 @@
         AND id = #{id}
     </select>
 
+    <!-- 소셜 계정으로 회원 조회 -->
+    <select id="findBySocialAccount" resultType="com.lec.spring.domain.User">
+        <include refid="SELECT_BASE"/>
+        AND provider = #{provider}
+        AND provider_id = #{providerId}
+    </select>
+
     <insert id="save" parameterType="com.lec.spring.domain.User" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO User (auth_id, username, password, name, email, phone_num, zipcode, address, address_detail,
-                          point, status_plan, status_account, rental_cnt)
+                          point, status_plan, status_account, rental_cnt, provider, provider_id)
         VALUES (1, #{username}, #{password}, #{name}, #{email}, #{phoneNum}, #{zipcode}, #{address}, #{addressDetail},
-                #{point}, #{statusPlan}, #{statusAccount}, #{rentalCnt})
+                #{point}, #{statusPlan}, #{statusAccount}, #{rentalCnt}, #{provider}, #{providerId})
     </insert>
 
     <update id="updateUserInfo" parameterType="com.lec.spring.domain.User">
@@ -94,11 +101,12 @@
     </update>
 
 
-    <!-- 회원 상태(status_account) 복구 -->
+    <!-- 회원 상태(status_account) 정지·복구. 탈퇴한 계정은 되살리지 않음 -->
     <update id="updateStatusAccount">
         UPDATE User
         SET status_account = #{status}
         WHERE id = #{userId}
+          AND status_account != 'DELETED'
     </update>
 
     <select id="findStatusAccountById" resultType="string">
