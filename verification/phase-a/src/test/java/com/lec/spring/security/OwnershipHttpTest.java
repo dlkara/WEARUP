@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {PostController.class, ItemAttachmentController.class, BrandItemController.class})
 @org.springframework.test.context.ContextConfiguration(classes = {PostController.class, ItemAttachmentController.class, BrandItemController.class, ItemController.class})
-@Import({SecurityConfig.class, ResourceAccess.class, PostAttachmentValidator.class, RequestIdFilter.class, OwnershipHttpTest.Views.class})
+@Import({SecurityConfig.class, ResourceAccess.class, PostAttachmentValidator.class, FileStorageService.class, RequestIdFilter.class, OwnershipHttpTest.Views.class})
 class OwnershipHttpTest {
     // - 라우팅·권한·바인딩은 검사하고 일부 화면 렌더링은 대체
     // - 수정 오류 폼과 redirect는 실제 뷰 처리로 확인

@@ -16,8 +16,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration // 이 클래스는 설정용
 @EnableWebSecurity // Spring Securirty 보안 기능 켬
@@ -67,6 +70,10 @@ public class SecurityConfig {
         // HttpSecurity http: 보안 설정 도구. 어떤 페이지에 누가 들어올 수 있는지 설정
         http
                 .csrf(csrf -> csrf.disable()) // CSRF 비활성화
+                // - 업로드 폴더에 HTML·SVG가 남아 있어도 스크립트가 실행되지 않게 함
+                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                        new AntPathRequestMatcher("/upload/**"),
+                        new StaticHeadersWriter("Content-Security-Policy", "default-src 'none'; sandbox"))))
                 .authorizeHttpRequests(auth->auth
                         // - 첨부 변경 경로를 먼저 보호하고 상품 조회만 공개
                         .requestMatchers("/item/attachment/**").hasAuthority("BRAND")

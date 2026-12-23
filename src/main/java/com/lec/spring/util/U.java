@@ -7,14 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import lombok.extern.slf4j.Slf4j;
-
-@Slf4j
 public class U {
 	
 	// 현재 request 구하기
@@ -35,21 +28,5 @@ public class U {
 		PrincipalUserDetails principalUserDetails = (PrincipalUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 		User user = principalUserDetails.getUser();
 		return user;
-	}
-
-	// 첨부파일 정보(MultipartFile) 출력하기
-	public static void printFileInfo(MultipartFile file) {
-		
-		String originalFilename = file.getOriginalFilename();
-		if (originalFilename == null || originalFilename.isEmpty()) return;
-		// - 기존 디코더 호출은 유지하고 파일명·경로·요청 MIME 출력은 제외
-		// - 읽기 결과가 null이어도 여기서 저장을 차단하지는 않음
-		try (var input = file.getInputStream()) {
-			BufferedImage image = ImageIO.read(input);
-			log.debug("event=POST_FILE_INSPECTED sizeBytes={} decoded={}", file.getSize(), image != null);
-		} catch (IOException ex) {
-			log.warn("event=POST_FILE_INSPECTION_FAILED reasonCode=IMAGE_READ_FAILED exceptionType={}", ex.getClass().getSimpleName());
-			throw new RuntimeException(ex);
-		}
 	}
 }

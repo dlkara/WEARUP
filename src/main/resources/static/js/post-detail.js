@@ -103,41 +103,33 @@ function buildComment(result) {
         return;
     }
 
-    const out = [];
-
-    result.data.forEach(comment => {
-        let id = comment.id;
-        let content = comment.content.trim();
-        let regdate = comment.regdate;
-        let user_id = parseInt(comment.user.id);
+    // - 사용자가 입력한 값은 HTML로 해석되지 않도록 text()로만 출력
+    const rows = result.data.map(comment => {
+        const user_id = parseInt(comment.user.id);
         // 작성자 상태 확인
-        let isDeleted = comment.user.statusAccount === 'DELETED';
+        const isDeleted = comment.user.statusAccount === 'DELETED';
+        const username = isDeleted ? '탈퇴한 회원입니다' : comment.user.username;
+        const name = isDeleted ? '' : comment.user.name;
 
-        let username = isDeleted ? '탈퇴한 회원입니다' : comment.user.username;
-        let name = isDeleted ? '' : comment.user.name;
-
+        const $content = $("<td>").append($("<span>").text(comment.content.trim()));
 
         // 삭제 버튼 여부 : 작성자 본인인 경우만 삭제 버튼 보이게 하기.
         // logged_id가 존재하고, 댓글 작성자와 동일한 경우에만 삭제 버튼 표시
-        const delBtn = (logged_id && logged_id === user_id) ? `
-    <button class="comment-delete-btn" data-cmtdel-id="${id}" title="삭제">
-        <i class="fa-solid fa-trash-can"></i></button>` : '';
+        if (logged_id && logged_id === user_id) {
+            $content.append(" ", $('<button class="comment-delete-btn" title="삭제"><i class="fa-solid fa-trash-can"></i></button>')
+                .attr("data-cmtdel-id", comment.id));
+        }
 
-        const row = `
-        <tr>
-            <td><span><strong>${username}</strong><br><small class="text-secondary">(${name})</small></span></td>
-            <td>
-                <span>${content}</span>
-                ${delBtn}
-            </td>
-            <td><span><small class="text-secondary">${regdate}</small></span></td>
-        </tr>
-        `;
-
-        out.push(row);
+        return $("<tr>").append(
+            $("<td>").append($("<span>").append(
+                $("<strong>").text(username), "<br>",
+                $('<small class="text-secondary">').text(`(${name})`))),
+            $content,
+            $("<td>").append($("<span>").append($('<small class="text-secondary">').text(comment.regdate)))
+        );
     });
 
-    $("#cmt_list").html(out.join("\n"));
+    $("#cmt_list").empty().append(rows);
 
 } // end buildComment();
 

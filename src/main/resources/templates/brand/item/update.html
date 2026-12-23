@@ -46,6 +46,7 @@
         <div class="mb-3">
             <label for="itemImage">이미지 변경:</label>
             <input type="file" class="form-control" id="itemImage" name="itemImage" accept="image/*">
+            <span class="text-danger" th:if="${error_file}" th:text="${error_file}"></span>
         </div>
 
 

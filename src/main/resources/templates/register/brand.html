@@ -59,6 +59,7 @@
 			<div class="form-group">
 				<label for="logo">브랜드 로고</label>
 				<input type="file" id="logo" name="logo" accept="image/*">
+				<div th:if="${error_logo}" class="field-error" th:text="${error_logo}"></div>
 			</div>
 			
 			<div class="form-group">

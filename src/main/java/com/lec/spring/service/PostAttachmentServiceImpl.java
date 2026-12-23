@@ -2,20 +2,14 @@ package com.lec.spring.service;
 
 import com.lec.spring.domain.PostAttachment;
 import com.lec.spring.security.ResourceAccess;
-import lombok.extern.slf4j.Slf4j;
 import com.lec.spring.repository.PostAttachmentRepository;
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
-@Slf4j
 @Service
 public class PostAttachmentServiceImpl implements PostAttachmentService {
 	
@@ -24,10 +18,12 @@ public class PostAttachmentServiceImpl implements PostAttachmentService {
 	
 	private final PostAttachmentRepository attachmentRepository;
 	private final ResourceAccess resourceAccess;
+	private final FileStorageService fileStorageService;
 	
-	public PostAttachmentServiceImpl(SqlSession sqlSession, ResourceAccess resourceAccess) {
+	public PostAttachmentServiceImpl(SqlSession sqlSession, ResourceAccess resourceAccess, FileStorageService fileStorageService) {
 		this.attachmentRepository = sqlSession.getMapper(PostAttachmentRepository.class);
 		this.resourceAccess = resourceAccess;
+		this.fileStorageService = fileStorageService;
 	}
 	
 	
@@ -44,13 +40,7 @@ public class PostAttachmentServiceImpl implements PostAttachmentService {
 		
 		if (attachment != null) {
 			resourceAccess.requirePostOwner(attachment.getPostId());
-			Path file = Paths.get(uploadDir, attachment.getFilename());
-			try {
-				Files.deleteIfExists(file);
-			} catch (IOException e) {
-				log.error("event=POST_FILE_DELETE_FAILED resourceId={} reasonCode=CLEANUP_FAILED exceptionType={}", id, e.getClass().getSimpleName());
-				throw new RuntimeException(e);
-			}
+			fileStorageService.delete(uploadDir, attachment.getFilename());
 			attachmentRepository.delete(attachment);
 		}
 	}
