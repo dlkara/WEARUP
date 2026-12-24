@@ -7,6 +7,7 @@ import com.lec.spring.domain.PostAttachmentValidator;
 import com.lec.spring.domain.PostValidator;
 import com.lec.spring.service.PostService;
 import com.lec.spring.security.ResourceAccess;
+import com.lec.spring.util.HtmlSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.beans.PropertyEditorSupport;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -45,6 +47,11 @@ public class PostController {
 	public void initBinder1(WebDataBinder binder){
 		// - 요청으로 작성자 정보가 바뀌지 않도록 수정 가능한 필드만 허용
 		binder.setAllowedFields("id", "content", "items");
+		// - 검증 오류로 입력을 다시 보여줄 때도 정화된 본문만 사용
+		binder.registerCustomEditor(String.class, "content", new PropertyEditorSupport() {
+			@Override
+			public void setAsText(String text) { setValue(HtmlSanitizer.clean(text)); }
+		});
 		binder.addValidators(new PostValidator());
 	}
 	
@@ -82,7 +89,7 @@ public class PostController {
 		
 		// - PostValidator 수행 (자동)
 		
-		// - 파일 목록을 확인한 뒤 최소 이미지 수와 요청 MIME 검사
+		// - 파일 목록을 확인한 뒤 최소 이미지 수와 이미지 여부 검사
 		// - 업로드된 파일 전체 Map 으로 꺼내기
 		Map<String, MultipartFile> files = request.getFileMap();
 		
@@ -96,7 +103,7 @@ public class PostController {
 			result.rejectValue("fileList", "1개 이상의 이미지를 등록해주세요.");
 		}
 		else {
-			// - 파일별로 요청 MIME 허용 목록 확인
+			// - 파일별로 실제 이미지인지 확인
 			for (MultipartFile file : fileList) {
 				postAttachmentValidator.validate(file, result);
 			}
@@ -175,7 +182,7 @@ public class PostController {
 		// - 업로드된 파일 전체 Map 으로 꺼내기
 		Map<String, MultipartFile> files = request.getFileMap();
 
-		// - 파일 목록을 확인한 뒤 최소 이미지 수와 요청 MIME 검사
+		// - 파일 목록을 확인한 뒤 최소 이미지 수와 이미지 여부 검사
 		// - 실제로 선택된(비어있지 않은) 파일만 골라내기
 		List<MultipartFile> fileList = files.values().stream()
 				.filter(f -> !f.isEmpty())
@@ -201,7 +208,7 @@ public class PostController {
 			result.rejectValue("fileList", "1개 이상의 이미지를 등록해주세요.");
 		}
 		else {
-			// - 파일별로 요청 MIME 허용 목록 확인
+			// - 파일별로 실제 이미지인지 확인
 			for (MultipartFile file : fileList) {
 				postAttachmentValidator.validate(file, result);
 			}

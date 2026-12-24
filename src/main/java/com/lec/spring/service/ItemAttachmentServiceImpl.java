@@ -5,29 +5,24 @@ import com.lec.spring.repository.ItemAttachmentRepository;
 import com.lec.spring.domain.Item;
 import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.security.MutationLog;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
-@Slf4j
 @Service
 public class ItemAttachmentServiceImpl implements ItemAttachmentService {
 
     private final ItemAttachmentRepository itemAttachmentRepository;
     private final ResourceAccess resourceAccess;
+    private final FileStorageService fileStorageService;
     @Value("${app.upload.path.item}")
     private String uploadDirItem;
 
-    public ItemAttachmentServiceImpl(ItemAttachmentRepository itemAttachmentRepository, ResourceAccess resourceAccess) {
+    public ItemAttachmentServiceImpl(ItemAttachmentRepository itemAttachmentRepository, ResourceAccess resourceAccess, FileStorageService fileStorageService) {
         this.itemAttachmentRepository = itemAttachmentRepository;
         this.resourceAccess = resourceAccess;
+        this.fileStorageService = fileStorageService;
     }
 
     @Override
@@ -51,20 +46,7 @@ public class ItemAttachmentServiceImpl implements ItemAttachmentService {
         if (file != null) {
             // - 파일을 지우기 전에 DB 상품의 소유 브랜드 확인
             Item item = resourceAccess.requireItemOwner(file.getItemId());
-            // - 삭제 대상이 업로드 폴더 밖을 가리키지 않는지 확인
-            Path root = Path.of(uploadDirItem).toAbsolutePath().normalize();
-            Path target = root.resolve(file.getFilename()).normalize();
-            if (!target.startsWith(root) || target.equals(root)) {
-                log.error("event=ITEM_FILE_DELETE_FAILED resourceId={} reasonCode=STORAGE_PATH_INVALID", id);
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_PATH_INVALID");
-            }
-            try {
-                Files.deleteIfExists(target);
-            } catch (IOException ex) {
-                log.error("event=ITEM_FILE_DELETE_FAILED resourceId={} reasonCode=CLEANUP_FAILED exceptionType={}",
-                        id, ex.getClass().getSimpleName());
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "CLEANUP_FAILED");
-            }
+            fileStorageService.delete(uploadDirItem, file.getFilename());
             // - 파일 처리 후 DB 첨부 정보 삭제
             // - DB 실패 시 파일 복구는 별도 보완 필요
             int result = itemAttachmentRepository.deleteById(file);
