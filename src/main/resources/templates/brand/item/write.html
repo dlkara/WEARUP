@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" integrity="sha384-l4UPAMHGzl7zwogLW4nOwaU2XTk6oiM1jhCRQstZEndoIiA2I5bg6fST3wzBSRBD" crossorigin="anonymous">
 
     <link rel="stylesheet" th:href="@{/css/common.css}">
     <link rel="stylesheet" th:href="@{/css/login.css}">
@@ -37,7 +37,7 @@
                     </div>
                 </div>
 
-                <input type="file" id="file" name="itemImage" accept="image/*" onchange="previewImage()">
+                <input type="file" id="file" name="itemImage" accept="image/*">
                 <small class="form-help">권장 크기: 800 x 800px, 최대 5MB</small>
 
                 <div class="field-error" th:if="${error_file}" th:text="${error_file}"></div>

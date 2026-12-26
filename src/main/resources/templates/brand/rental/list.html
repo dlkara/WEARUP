@@ -3,7 +3,7 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+    <script th:nonce="${cspNonce}" src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js" integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1" crossorigin="anonymous"></script>
     <link rel="stylesheet" th:href="@{/css/common.css}">
     <link rel="stylesheet" th:href="@{/css/header.css}">
     <link rel="stylesheet" th:href="@{/css/login.css}">
@@ -53,7 +53,7 @@
                 </td>
                 <td>
                     <form th:action="@{'/brand/rental/return/' + ${rental.id}}" method="post"
-                          onsubmit="return confirm('반납처리를 하시겠습니까?')">
+                          data-confirm="반납처리를 하시겠습니까?">
                         <button class="action-btn return" type="submit"
                                 th:disabled="${rental.status != 'RENTED' and rental.status != 'OVERDUE'}">
                             반납처리
@@ -62,7 +62,7 @@
                 </td>
                 <td>
                     <form th:action="@{'/brand/rental/deactivate/' + ${rental.user.id}}" method="post"
-                          onsubmit="return confirm('계정 정지처리를 하시겠습니까?')">
+                          data-confirm="계정 정지처리를 하시겠습니까?">
                         <button class="action-btn deactivate" type="submit"
                                 th:classappend="${rental.status == 'OVERDUE' and rental.user.statusAccount != 'INACTIVE'} ? 'active' : 'disabled'"
                                 th:disabled="${rental.user.statusAccount == 'INACTIVE' or rental.status != 'OVERDUE'}"

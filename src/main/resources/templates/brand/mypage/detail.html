@@ -53,11 +53,11 @@
 	<!-- 액션 버튼 영역 -->
 	<div class="brand-actions">
 		<div class="left-buttons">
-			<button type="button" class="btn-outline" onclick="history.back()">이전으로</button>
+			<button type="button" class="btn-outline" data-back>이전으로</button>
 			<a class="btn-outline" th:href="@{/brand/mypage/update}">정보 수정</a>
 			<form method="post"
 				  th:action="@{/brand/mypage/delete}"
-				  onsubmit="return confirm('정말 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.')"
+				  data-confirm="정말 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다."
 				  class="inline-form">
 				<button type="submit" class="btn-outline danger">계정 탈퇴</button>
 			</form>

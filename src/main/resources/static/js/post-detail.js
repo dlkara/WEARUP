@@ -3,9 +3,7 @@ $(function () {
     // 글 [삭제] 버튼
     $("#btnDel").click(function () {
         const writerId = parseInt($("#user").val());
-        console.log("writer_id =", writerId);
         const loginId = parseInt(logged_id);
-        console.log("logged_id =", logged_id);
 
         if (writerId !== loginId) {
             alert("본인이 작성한 게시글만 삭제할 수 있습니다.")
@@ -44,15 +42,14 @@ $(function () {
             "content": content
         };
 
-        console.log(data);
-
         fetch("/comment/write", {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
+                ...csrfHeaders(),
             },
             body: `post_id=${id}&content=${encodeURIComponent(content)}`,
-        }).then(response => response.json())
+        }).then(readJson)
             .then(data => {
                 if (data.status !== "OK") {
                     alert(data.status);
@@ -62,7 +59,7 @@ $(function () {
 
                 $("#input_comment").val('');
             })
-            .catch(err => console.error("fetch 실패:", err))
+            .catch(showFailure)
         ;
 
     });
@@ -155,9 +152,10 @@ function addDelete() {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
+                ...csrfHeaders(),
             },
             body: `id=${comment_id}`,
-        }).then(response => response.json())
+        }).then(readJson)
             .then(data => {
                 if (data.status !== "OK") {
                     alert(data.status);
@@ -166,6 +164,16 @@ function addDelete() {
                 // 삭제 후에도 다시 댓글 목록 불러와서 업데이트 해야 함.
                 loadComment(id);
             })
+            .catch(showFailure);
     });
 
+}
+
+// - 로그인이 풀렸거나 화면이 만료되면 JSON 대신 오류 화면이 옴
+function readJson(response) {
+    if (!response.ok || response.redirected) throw new Error("HTTP " + response.status);
+    return response.json();
+}
+function showFailure() {
+    alert("처리하지 못했습니다. 화면을 새로고침한 뒤 다시 시도해주세요.");
 }

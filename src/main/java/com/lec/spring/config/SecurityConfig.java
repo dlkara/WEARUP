@@ -3,6 +3,7 @@ package com.lec.spring.config;
 import com.lec.spring.config.oauth.PrincipalOauth2UserService;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.User;
+import com.lec.spring.security.LoginAttemptLimiter;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,11 +17,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
-import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration // 이 클래스는 설정용
 @EnableWebSecurity // Spring Securirty 보안 기능 켬
@@ -40,6 +39,7 @@ public class SecurityConfig {
     
     private final LoginFailureHandler loginFailureHandler;
     private final LoginSuccessHandler loginSuccessHandler;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
 
     //비밀번호 암호화
@@ -69,11 +69,10 @@ public class SecurityConfig {
         // SecurityFilterChanin을 반환: 보안 규칙이 담긴 상자를 만들어서 반환
         // HttpSecurity http: 보안 설정 도구. 어떤 페이지에 누가 들어올 수 있는지 설정
         http
-                .csrf(csrf -> csrf.disable()) // CSRF 비활성화
-                // - 업로드 폴더에 HTML·SVG가 남아 있어도 스크립트가 실행되지 않게 함
-                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
-                        new AntPathRequestMatcher("/upload/**"),
-                        new StaticHeadersWriter("Content-Security-Policy", "default-src 'none'; sandbox"))))
+                // - CSRF 보호는 기본값(켜짐) 사용. 폼은 th:action, JS 요청은 header.js가 토큰을 붙임
+                .exceptionHandling(ex -> ex.accessDeniedHandler(new ExpiredPageHandler()))
+                .addFilterBefore(new LoginAttemptFilter(loginAttemptLimiter, loginFailureHandler),
+                        UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth->auth
                         // - 첨부 변경 경로를 먼저 보호하고 상품 조회만 공개
                         .requestMatchers("/item/attachment/**").hasAuthority("BRAND")

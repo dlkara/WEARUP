@@ -35,3 +35,5 @@ function previewImage() {
         placeholder.style.display = 'flex';
     }
 }
+
+document.getElementById('file').addEventListener('change', previewImage);

@@ -1,5 +1,6 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.domain.Brand;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
@@ -22,11 +23,17 @@ public class BrandMypageValidator implements Validator {
         }
     }
 
-    public void validatePasswords(String password, String password2, Errors errors) {
-        if (password != null && !password.trim().isEmpty()) {
-            if (!password.equals(password2)) {
-                errors.rejectValue("password", null, "비밀번호가 일치하지 않습니다.");
-            }
+    // - 새 비밀번호를 입력했을 때만 검사
+    public void validatePasswords(String password, String password2, boolean currentPasswordMatches, Errors errors) {
+        if (password == null || password.isBlank()) return;
+
+        String passwordError = PasswordPolicy.rejectReason(password);
+        if (!currentPasswordMatches) {
+            errors.rejectValue("password", null, "현재 비밀번호가 일치하지 않습니다.");
+        } else if (passwordError != null) {
+            errors.rejectValue("password", null, passwordError);
+        } else if (!password.equals(password2)) {
+            errors.rejectValue("password", null, "비밀번호가 일치하지 않습니다.");
         }
     }
 }

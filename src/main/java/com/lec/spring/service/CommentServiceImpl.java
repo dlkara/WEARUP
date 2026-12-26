@@ -21,7 +21,6 @@ public class CommentServiceImpl implements CommentService {
 	public CommentServiceImpl(SqlSession sqlSession, ResourceAccess resourceAccess) {
 		this.commentRepository = sqlSession.getMapper(CommentRepository.class);
 		this.resourceAccess = resourceAccess;
-		System.out.println("✅ CommentService() 생성");
 	}
 	
 	

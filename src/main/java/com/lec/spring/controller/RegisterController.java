@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.BrandAttachment;
 import com.lec.spring.domain.User;
@@ -117,13 +118,14 @@ public class RegisterController {
             hasError = true;
         }
         // 1-3) 비밀번호 필수 입력
-        if (brand.getPassword() == null || brand.getPassword().trim().isEmpty()) {
-            redirectAttributes.addFlashAttribute("error_password", "비밀번호는 필수입니다.");
+        String passwordError = PasswordPolicy.rejectReason(brand.getPassword());
+        if (passwordError != null) {
+            redirectAttributes.addFlashAttribute("error_password", passwordError);
             hasError = true;
         }
         // 1-4) 비밀번호 일치 확인
         String rePassword = request.getParameter("rePassword");
-        if (!brand.getPassword().equals(rePassword)) {
+        if (brand.getPassword() == null || !brand.getPassword().equals(rePassword)) {
             redirectAttributes.addFlashAttribute("error_rePassword", "비밀번호가 일치하지 않습니다.");
             hasError = true;
         }
@@ -147,8 +149,6 @@ public class RegisterController {
         // 2. 검증 실패 시 리다이렉트
         if (hasError) {
             redirectAttributes.addFlashAttribute("username", brand.getUsername());
-            redirectAttributes.addFlashAttribute("password", brand.getPassword());
-            redirectAttributes.addFlashAttribute("rePassword", brand.getRePassword());
             redirectAttributes.addFlashAttribute("name", brand.getName());
             redirectAttributes.addFlashAttribute("phoneNum", brand.getPhoneNum());
             

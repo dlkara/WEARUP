@@ -4,7 +4,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+	<script th:nonce="${cspNonce}" src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js" integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1" crossorigin="anonymous"></script>
 
 	<link rel="stylesheet" th:href="@{/css/common.css}">
 	<link rel="stylesheet" th:href="@{/css/login.css}">
@@ -31,7 +31,7 @@
 				</div>
 				<div class="attachment-info">
 					<span class="filename" th:text="${file.sourcename}"></span>
-					<form th:action="@{'/brand/attachment/delete'}" method="post" class="delete-form" onsubmit="return confirm('첨부파일을 삭제하시겠습니까?')">
+					<form th:action="@{'/brand/attachment/delete'}" method="post" class="delete-form" data-confirm="첨부파일을 삭제하시겠습니까?">
 						<input type="hidden" name="id" th:value="${file.id}"/>
 						<button type="submit" class="delete-button">
 							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -94,7 +94,11 @@
 
 			<div id="passwordFields" class="password-fields" th:attr="style=${passwordFields} ? 'display: block;' : 'display: none;'">
 				<div class="form-group">
-					<label for="password" class="form-label">새 비밀번호</label>
+					<label for="currentPassword" class="form-label">현재 비밀번호</label>
+					<input type="password" name="currentPassword" id="currentPassword" placeholder="현재 비밀번호 입력" autocomplete="current-password">
+				</div>
+				<div class="form-group">
+					<label for="password" class="form-label">새 비밀번호 (8자 이상)</label>
 					<input type="password" name="password" id="password" th:value="${password}" placeholder="비밀번호 입력">
 				</div>
 				<div class="form-group">

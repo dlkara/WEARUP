@@ -1,5 +1,6 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.security.UsernamePolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -37,14 +38,15 @@ public class UserValidator implements Validator {
         }
         
         // 비밀번호
-        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-            errors.rejectValue("password", null, "비밀번호는 필수입니다.");
+        String passwordError = PasswordPolicy.rejectReason(user.getPassword());
+        if (passwordError != null) {
+            errors.rejectValue("password", null, passwordError);
         }
 
         // 비밀번호 확인
         if (user.getRePassword() == null || user.getRePassword().trim().isEmpty()) {
             errors.rejectValue("rePassword", null, "비밀번호 확인은 필수입니다.");
-        } else if (!user.getPassword().equals(user.getRePassword())) {
+        } else if (!user.getRePassword().equals(user.getPassword())) {
             errors.rejectValue("rePassword", null, "비밀번호가 일치하지 않습니다.");
         }
         
