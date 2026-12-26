@@ -1,5 +1,6 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.PasswordPolicy;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
@@ -41,17 +42,18 @@ public class UserUpdateValidator implements Validator {
         }
     }
 
-    // - 소셜 회원은 비밀번호가 없으므로 일반 회원에게만 적용
-    public void validatePassword(UserUpdateForm user, Errors errors) {
-        // 비밀번호 : 필수 입력
-        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-            errors.rejectValue("password", null, "비밀번호는 필수입니다.");
-        }
+    // - 새 비밀번호를 입력했을 때만 검사. 로그인된 화면을 남이 써도 바꾸지 못하게 현재 비밀번호 확인
+    public void validatePassword(UserUpdateForm user, boolean currentPasswordMatches, Errors errors) {
+        if (!user.wantsPasswordChange()) return;
 
-        // 비밀번호 확인 : 필수 입력, 비밀번호와 동일
-        if (user.getRePassword() == null || user.getRePassword().trim().isEmpty()) {
-            errors.rejectValue("rePassword", null, "비밀번호 확인은 필수입니다.");
-        } else if (!user.getRePassword().equals(user.getPassword())) {
+        if (!currentPasswordMatches) {
+            errors.rejectValue("currentPassword", null, "현재 비밀번호가 일치하지 않습니다.");
+        }
+        String passwordError = PasswordPolicy.rejectReason(user.getPassword());
+        if (passwordError != null) {
+            errors.rejectValue("password", null, passwordError);
+        }
+        if (user.getPassword() == null || !user.getPassword().equals(user.getRePassword())) {
             errors.rejectValue("rePassword", null, "비밀번호가 일치하지 않습니다.");
         }
     }

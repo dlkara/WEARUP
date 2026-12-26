@@ -117,7 +117,7 @@
 
             <div class="item-actions">
                 <a th:href="@{'/brand/item/update/' + ${item.id}}" class="btn-outline">수정</a>
-                <form th:action="@{/brand/item/delete}" method="post" onsubmit="return confirm('정말 삭제하시겠습니까?')">
+                <form th:action="@{/brand/item/delete}" method="post" data-confirm="정말 삭제하시겠습니까?">
                     <input type="hidden" name="id" th:value="${item.id}" />
                     <button type="submit" class="btn-outline danger">삭제</button>
                 </form>

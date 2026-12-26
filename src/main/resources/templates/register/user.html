@@ -30,7 +30,7 @@
 				<!-- th:errors="*{username}" → UserValidator에서 errors.rejectValue("uysername", "메시지")로 넘긴 메시지 표시-->
 			</div>
 			<div class="form-group">
-				<label for="password">비밀번호 *</label>
+				<label for="password">비밀번호 * (8자 이상)</label>
 				<input type="password" id="password" th:field="*{password}">
 				<div th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error"></div>
 			</div>
@@ -62,7 +62,7 @@
 			<div class="form-group" data-type="zipcode">
 				<label th:for="zipcode">우편번호</label>
 				<input type="text" th:field="*{zipcode}" placeholder="우편번호" readonly class="readonly-input">
-				<button type="button" onclick="searchAddress()">주소 찾기</button>
+				<button type="button" data-search-address>주소 찾기</button>
 				<div th:if="${#fields.hasErrors('zipcode')}" th:errors="*{zipcode}" class="field-error"></div>
 			</div>
 			
@@ -88,7 +88,7 @@
 	
 	</div>
 	
-	<script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+	<script th:nonce="${cspNonce}" src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 	<script th:src="@{/js/address.js}"></script>
 </body>
 </html>

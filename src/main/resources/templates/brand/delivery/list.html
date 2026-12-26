@@ -3,7 +3,7 @@
 	  xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
   <meta charset="UTF-8">
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+  <script th:nonce="${cspNonce}" src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js" integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1" crossorigin="anonymous"></script>
   <link rel="stylesheet" th:href="@{/css/common.css}">
   <link rel="stylesheet" th:href="@{/css/brand.css}">
   <script th:src="@{/js/delivery-list.js}"></script>
@@ -56,14 +56,13 @@
           </div>
         </td>
         <td class="action-cell">
-          <form class="delivery-form" onsubmit="return false;">
+          <form class="delivery-form">
             <button type="button"
                     class="delivery-btn action-btn complete"
                     th:data-rental-id="${rental.id}"
                     th:disabled="${rental.delivered}"
                     th:text="${rental.delivered ? '배송완료' : '배송완료'}"
-                    th:classappend="${rental.delivered ? ' disabled-btn' : ''}"
-                    onclick="completeDelivery(this)">
+                    th:classappend="${rental.delivered ? ' disabled-btn' : ''}">
             </button>
           </form>
         </td>

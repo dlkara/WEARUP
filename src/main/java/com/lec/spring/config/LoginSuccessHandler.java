@@ -1,5 +1,7 @@
 package com.lec.spring.config;
 
+import com.lec.spring.security.LoginAttemptLimiter;
+import org.springframework.http.HttpStatus;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.User;
 import jakarta.servlet.ServletException;
@@ -14,7 +16,6 @@ import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.List;
 public class LoginSuccessHandler implements AuthenticationSuccessHandler {
     
     private final HttpSessionRequestCache requestCache;
+    private final LoginAttemptLimiter loginAttemptLimiter;
     
     /** 실제 우리 서비스 내부에 만든(허용할) URL 패턴들 */
     private static final List<String> ALLOWED_URLS = List.of(
@@ -42,6 +44,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
             HttpServletResponse response,
             Authentication authentication
     ) throws IOException, ServletException {
+        loginAttemptLimiter.succeeded(request.getParameter("username"), request.getRemoteAddr());
+
         // 1) 저장된 요청이 있으면 꺼내서 Path만 추출
         SavedRequest saved = requestCache.getRequest(request, response);
         String savedRedirect = null;
@@ -93,16 +97,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         
         // 5) 잘못된 저장된 요청이면 alert + 기본 URL로 이동
         if (invalidSavedRequest) {
-            response.setContentType("text/html;charset=UTF-8");
-            try (PrintWriter out = response.getWriter()) {
-                out.println("<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body>");
-                out.println("<script>");
-                out.println("  alert('잘못된 접근 경로입니다. 메인 페이지로 이동합니다.');");
-                out.println("  location.replace('" + defaultUrl + "');");
-                out.println("</script>");
-                out.println("</body></html>");
-                out.flush();
-            }
+            AlertPage.write(request, response, HttpStatus.OK, "잘못된 접근 경로입니다. 메인 페이지로 이동합니다.",
+                    "location.replace('" + defaultUrl + "');");
             return;
         }
         

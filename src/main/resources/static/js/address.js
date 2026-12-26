@@ -7,3 +7,6 @@ function searchAddress() {
 		}
 	}).open();
 }
+
+document.querySelectorAll('[data-search-address]').forEach(button =>
+	button.addEventListener('click', searchAddress));

@@ -1,5 +1,8 @@
 package com.lec.spring.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import com.lec.spring.config.PrincipalBrandDetails;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.BrandAttachment;
@@ -16,7 +19,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.Errors;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -78,6 +80,7 @@ public class BrandController {
             @RequestParam(required = false) MultipartFile logo,
             @RequestParam(required = false) String password,
             @RequestParam(required = false) String password2,
+            @RequestParam(required = false) String currentPassword,
             @Valid Brand brand,
             BindingResult result,
             @AuthenticationPrincipal PrincipalBrandDetails principal,
@@ -85,7 +88,9 @@ public class BrandController {
             Model model
     ) {
         BrandMypageValidator validator = new BrandMypageValidator();
-        validator.validatePasswords(password, password2, result);
+        boolean currentPasswordMatches = currentPassword != null && passwordEncoder.matches(currentPassword,
+                brandService.selectById(principal.getBrand().getId()).getPassword());
+        validator.validatePasswords(password, password2, currentPasswordMatches, result);
         validator.validate(brand, result);
         if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
             redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);
@@ -93,7 +98,6 @@ public class BrandController {
         }
 
         if (result.hasErrors()) {
-            showErrors(result);
             redirectAttributes.addFlashAttribute("phoneNum", brand.getPhoneNum());
             redirectAttributes.addFlashAttribute("description", brand.getDescription());
             redirectAttributes.addFlashAttribute("passwordFields", password != null && !password.isBlank());
@@ -155,9 +159,11 @@ public class BrandController {
 
     // 브랜드 탈퇴 처리
     @PostMapping("/mypage/delete")
-    public String myDeleteOk(@AuthenticationPrincipal PrincipalBrandDetails principal) {
+    public String myDeleteOk(@AuthenticationPrincipal PrincipalBrandDetails principal,
+                             HttpServletRequest request, HttpServletResponse response) {
         Long brandId = principal.getBrand().getId();
         brandService.myDelete(brandId);
+        new SecurityContextLogoutHandler().logout(request, response, null);
         return "brand/mypage/deleteOk";
     }
 
@@ -175,20 +181,6 @@ public class BrandController {
     @ResponseBody
     public String completeDelivery(@RequestParam("rentalId") Long rentalId) {
         int result = rentalService.completeDelivery(rentalId);
-        System.out.println(">>> rentalId = " + rentalId);
         return result > 0 ? "OK" : "FAIL";
-    }
-
-
-    public void showErrors(Errors errors) {
-        if (errors.hasErrors()) {
-            System.out.println("💢에러개수: " + errors.getErrorCount());
-            System.out.println("\t[field]\t|[code]");
-            for (FieldError err : errors.getFieldErrors()) {
-                System.out.println("\t" + err.getField() + "\t|" + err.getCode());
-            }
-        } else {
-            System.out.println("✔에러 없슴");
-        }
     }
 }
