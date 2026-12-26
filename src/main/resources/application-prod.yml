@@ -1,5 +1,13 @@
 server:
   port: 80
+  # - HTTPS 프록시가 보낸 X-Forwarded-* 헤더로 실제 접속 IP와 HTTPS 여부 판단
+  # - Tomcat은 사설 IP에서 온 헤더만 믿으며, HTTPS 요청이면 세션 쿠키에 Secure를 붙임
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
   tomcat:
     # - 한도를 조금 넘긴 요청은 연결을 끊지 않고 안내 화면을 보여줌
     max-swallow-size: 50MB
@@ -64,7 +72,7 @@ spring:
   servlet:
     multipart:
       # 파일 크기 제한 설정
-      # - 바꾸면 UploadErrorHandler의 안내 문구도 함께 수정
+      # - 바꾸면 UploadLimitFilter의 안내 문구도 함께 수정
       max-file-size: 5MB
       max-request-size: 20MB
 

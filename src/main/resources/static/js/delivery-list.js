@@ -15,3 +15,8 @@ function completeDelivery(button) {
         alert("서버 오류가 발생했습니다.");
     });
 }
+
+document.addEventListener("click", function (e) {
+    const button = e.target.closest(".delivery-btn");
+    if (button) completeDelivery(button);
+});

@@ -108,8 +108,6 @@ public class UserServiceImpl implements UserService {
         
         // DB에 사용자 저장
         int result = userRepository.save(user);
-        System.out.println("INSERT result = " + result);  // 추가: insert가 되었는지 확인
-        System.out.println("user.getId() = " + user.getId()); // 추가: 키가 들어왔는지 확인
 
         if(user.getId() == null) {
             throw new RuntimeException("회원가입 실패: user.getId()가 null입니다.");
@@ -138,7 +136,7 @@ public class UserServiceImpl implements UserService {
         user.setAddress(form.getAddress());
         user.setAddressDetail(form.getAddressDetail());
         // - 소셜 회원의 비밀번호는 요청에 값이 있어도 바꾸지 않음
-        if (!user.hasSocialLogin()) {
+        if (!user.hasSocialLogin() && form.wantsPasswordChange()) {
             user.setPassword(passwordEncoder.encode(form.getPassword()));
         }
         userRepository.updateUserInfo(user);
@@ -151,9 +149,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id);
         if (user.getPoint() < amount) throw new IllegalArgumentException("잔여 포인트 부족");
 //        userRepository.refundPoint(id, amount);
-        System.out.println("💡 REFUND: id=" + id + ", amount=" + amount);
         int result = userRepository.refundPoint(id, amount);
-        System.out.println("💡 update result = " + result);
 
     }
 

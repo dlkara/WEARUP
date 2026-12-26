@@ -23,7 +23,6 @@ public class MvcConfig implements WebMvcConfigurer {
 	
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
-		System.out.println("✅ MvcConfig.addResourceHandlers() 호출");
 		
 		// 설정한 URL 로 request 받으면 "upload/" 경로의 static resource 가 응답되도록 함.
 		registry

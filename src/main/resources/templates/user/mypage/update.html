@@ -39,14 +39,20 @@
 			
 			<!-- 비밀번호 : 소셜 회원은 비밀번호가 없으므로 표시하지 않음 -->
 			<div class="form-group" th:unless="${socialAccount}">
-				<label for="password">비밀번호 *</label>
+				<label for="currentPassword">현재 비밀번호 (비밀번호를 바꿀 때만 입력)</label>
+				<input type="password" id="currentPassword" th:field="*{currentPassword}" autocomplete="current-password">
+				<div th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}" class="field-error"></div>
+			</div>
+
+			<div class="form-group" th:unless="${socialAccount}">
+				<label for="password">새 비밀번호 (8자 이상)</label>
 				<input type="password" id="password" th:field="*{password}">
 				<div th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error"></div>
 			</div>
 			
 			<!-- 비밀번호 확인 -->
 			<div class="form-group" th:unless="${socialAccount}">
-				<label for="rePassword">비밀번호 확인 *</label>
+				<label for="rePassword">새 비밀번호 확인</label>
 				<input type="password" id="rePassword" th:field="*{rePassword}">
 				<div th:if="${#fields.hasErrors('rePassword')}" th:errors="*{rePassword}" class="field-error"></div>
 			</div>
@@ -69,7 +75,7 @@
 			<div class="form-group" data-type="zipcode">
 				<label th:for="zipcode">우편번호</label>
 				<input type="text" th:field="*{zipcode}" placeholder="우편번호" readonly class="readonly-input">
-				<button type="button" onclick="searchAddress()">주소 수정</button>
+				<button type="button" data-search-address>주소 수정</button>
 				<div th:if="${#fields.hasErrors('zipcode')}" th:errors="*{zipcode}" class="field-error"></div>
 			</div>
 			
@@ -95,7 +101,7 @@
 	</div>
 	
 	<!-- 카카오 주소검색 스크립트 -->
-	<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+	<script th:nonce="${cspNonce}" src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 	<script th:src="@{/js/address.js}"></script>
 	
 </body>

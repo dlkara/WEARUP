@@ -4,9 +4,9 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
@@ -33,7 +33,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "WEARUP_VERIFY_DB_URL", matches = "jdbc:mysql://(localhost|127\\.0\\.0\\.1)(:\\d+)?/wearup_verify([?].*)?")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
 class UploadDatabaseTest {
+    // - 정상 화면처럼 모든 요청에 CSRF 토큰 추가. 토큰이 없는 요청은 3단계 테스트에서 확인
+    @org.springframework.boot.test.context.TestConfiguration
+    static class Csrf {
+        @org.springframework.context.annotation.Bean
+        org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer csrfToken() {
+            return builder -> builder.defaultRequest(get("/").with(
+                    org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()));
+        }
+    }
+
     private static final String HASH = new BCryptPasswordEncoder(4).encode("pw");
     @TempDir static Path uploads;
 
@@ -73,8 +84,9 @@ class UploadDatabaseTest {
         db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num) VALUES (1,2,'B1','brand1',?,'02')", HASH);
     }
 
-    private MockHttpSession login(String username) throws Exception {
-        var result = mvc.perform(post("/login").param("username", username).param("password", "pw")).andReturn();
+    private MockHttpSession login(String username) throws Exception { return login(username, "pw"); }
+    private MockHttpSession login(String username, String password) throws Exception {
+        var result = mvc.perform(post("/login").param("username", username).param("password", password)).andReturn();
         assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("error");
         return (MockHttpSession) result.getRequest().getSession();
     }
@@ -155,14 +167,14 @@ class UploadDatabaseTest {
     @Test void brandLogosAreCheckedOnSignupUpdateAndDirectUpload() throws Exception {
         for (MockMultipartFile logo : List.of(fake("logo"), image("logo"))) {
             mvc.perform(multipart("/register/brand").file(logo).param("username", "fresh").param("name", "F")
-                    .param("phoneNum", "02").param("password", "pw").param("rePassword", "pw"))
+                    .param("phoneNum", "02").param("password", "password1").param("rePassword", "password1"))
                     .andExpect(redirectedUrl(logo.getContentType().equals("text/html") ? "/register/registerOk" : "/register/brand"));
         }
         assertThat(one("SELECT COUNT(*) FROM Brand", Integer.class)).isEqualTo(2);
         assertThat(stored()).hasSize(1);
         String before = stored().get(0);
 
-        MockHttpSession fresh = login("fresh");
+        MockHttpSession fresh = login("fresh", "password1");
         mvc.perform(multipart("/brand/mypage/update").file(fake("logo")).session(fresh).param("phoneNum", "02-1111-2222").param("description", "d"))
                 .andExpect(redirectedUrl("/brand/mypage/update")).andExpect(flash().attributeExists("error_logo"));
         assertThat(stored()).containsExactly(before);
@@ -183,7 +195,7 @@ class UploadDatabaseTest {
         Files.createDirectories(uploads.resolve("post"));
         Files.writeString(uploads.resolve("post/old.html"), "<script>alert(1)</script>");
         mvc.perform(get("/upload/post/old.html")).andExpect(header().string("Content-Security-Policy", "default-src 'none'; sandbox"));
-        mvc.perform(get("/login")).andExpect(header().doesNotExist("Content-Security-Policy"));
+        mvc.perform(get("/login")).andExpect(header().string("Content-Security-Policy", not(containsString("sandbox"))));
     }
 
     @ParameterizedSizes void oversizedRequestGetsMessage(int megabytes) {
@@ -192,9 +204,9 @@ class UploadDatabaseTest {
             @Override public String getFilename() { return "big.png"; }
         });
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
         ResponseEntity<String> response = http.postForEntity("/register/brand", new HttpEntity<>(body, headers), String.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
         assertThat(response.getBody()).contains("5MB");
     }
 

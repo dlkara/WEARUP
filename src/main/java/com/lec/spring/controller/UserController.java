@@ -1,5 +1,8 @@
 package com.lec.spring.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.*;
 import com.lec.spring.repository.PlanRepository;
@@ -34,6 +37,7 @@ public class UserController {
 	private final UserService userService;
 	private final UserUpdateValidator userUpdateValidator;
 	private final ResourceAccess resourceAccess;
+	private final PasswordEncoder passwordEncoder;
 	
 	public UserController(
 			PlanRepository planRepository,
@@ -42,7 +46,8 @@ public class UserController {
 			PostService postService,
 			UserService userService,
 			UserUpdateValidator userUpdateValidator,
-			ResourceAccess resourceAccess
+			ResourceAccess resourceAccess,
+			PasswordEncoder passwordEncoder
 	) {
 		this.planRepository = planRepository;
 		this.paymentService = paymentService;
@@ -51,6 +56,7 @@ public class UserController {
 		this.userService = userService;
 		this.userUpdateValidator = userUpdateValidator;
 		this.resourceAccess = resourceAccess;
+		this.passwordEncoder = passwordEncoder;
 	}
 	
 	@GetMapping("/mypage/detail")
@@ -115,7 +121,8 @@ public class UserController {
 	}
 	
 	@PostMapping("/withdraw")
-	public String withdraw(@AuthenticationPrincipal PrincipalUserDetails principal,RedirectAttributes redirectAttributes) {
+	public String withdraw(@AuthenticationPrincipal PrincipalUserDetails principal, RedirectAttributes redirectAttributes,
+	                       HttpServletRequest request, HttpServletResponse response) {
 		Long userId = principal.getUser().getId();
 		int activeRentalCount = rentalService.countActiveRentalsByUserId(userId);
 		if (activeRentalCount > 0) {
@@ -124,7 +131,8 @@ public class UserController {
 		}
 
 		userService.markAsDeleted(userId);  // status_account = 'DELETED'
-		return "redirect:/logout"; // 로그아웃으로 강제 이동
+		new SecurityContextLogoutHandler().logout(request, response, null);
+		return "redirect:/login?logout";
 	}
 	
 	
@@ -143,7 +151,9 @@ public class UserController {
 		User stored = userService.findById(resourceAccess.requireUserId());
 		userUpdateValidator.validate(form, result);
 		if (!stored.hasSocialLogin()) {
-			userUpdateValidator.validatePassword(form, result);
+			boolean matches = form.getCurrentPassword() != null
+					&& passwordEncoder.matches(form.getCurrentPassword(), stored.getPassword());
+			userUpdateValidator.validatePassword(form, matches, result);
 		}
 		if (result.hasErrors()) {
 			form.setUsername(stored.getUsername());
