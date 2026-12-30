@@ -2,6 +2,7 @@ package com.lec.spring.controller;
 
 import org.springframework.web.bind.annotation.RequestParam;
 import com.lec.spring.domain.PageResult;
+import com.lec.spring.domain.SearchKeyword;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.Item;
 import com.lec.spring.domain.ItemAttachment;
@@ -33,18 +34,21 @@ public class ItemController {
 
     // 전체 상품 목록 조회
     @GetMapping("/list")
-    public String list(@RequestParam(defaultValue = "1") int page, Model model) {
-        return showList(null, page, model);
+    public String list(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String q, Model model) {
+        return showList(null, q, page, model);
     }
 
     // 카테고리 별 상품 목록 조회
     @GetMapping("/category/{category}")
-    public String listByCategory(@PathVariable String category, @RequestParam(defaultValue = "1") int page, Model model) {
-        return showList(category, page, model);
+    public String listByCategory(@PathVariable String category, @RequestParam(defaultValue = "1") int page,
+                                 @RequestParam(required = false) String q, Model model) {
+        return showList(category, q, page, model);
     }
 
-    private String showList(String category, int page, Model model) {
-        PageResult<Item> items = itemService.list(category, page);
+    private String showList(String category, String q, int page, Model model) {
+        String keyword = SearchKeyword.of(q);
+        PageResult<Item> items = itemService.list(category, keyword, page);
+        model.addAttribute("keyword", keyword);
         model.addAttribute("items", items.rows());
         model.addAttribute("category", category);
         model.addAttribute("nextPage", items.hasNext() ? items.page() + 1 : null);

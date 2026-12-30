@@ -1,6 +1,7 @@
 package com.lec.spring.controller;
 
 import com.lec.spring.domain.PageResult;
+import com.lec.spring.domain.SearchKeyword;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.Post;
 import com.lec.spring.domain.PostAttachment;
@@ -63,8 +64,10 @@ public class PostController {
 
 
 	@RequestMapping("/list")
-	public void list(@RequestParam(defaultValue = "1") int page, Model model) {
-		PageResult<Post> posts = postService.list(page);
+	public void list(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String q, Model model) {
+		String keyword = SearchKeyword.of(q);
+		PageResult<Post> posts = postService.list(keyword, page);
+		model.addAttribute("keyword", keyword);
 		model.addAttribute("posts", posts.rows());
 		model.addAttribute("nextPage", posts.hasNext() ? posts.page() + 1 : null);
 	}

@@ -16,8 +16,8 @@ public interface ItemRepository {
     // 상품 상세 조회
     Item findById(Long id);
 
-    // 상품 목록 한 페이지 조회. category가 null이면 전체
-    List<Item> findPage(@Param("category") String category, @Param("limit") int limit, @Param("offset") int offset);
+    // 상품 목록 한 페이지 조회. category와 keyword가 null이면 해당 조건 제외
+    List<Item> findPage(@Param("category") String category, @Param("keyword") String keyword, @Param("limit") int limit, @Param("offset") int offset);
 
     // 대여 가능한 상품을 대여 중으로 변경
     int claim(Long id);

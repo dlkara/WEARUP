@@ -92,6 +92,10 @@
         <if test="category != null">
             AND i.category = #{category}
         </if>
+        <!-- 검색어의 %, _ 를 그대로 찾도록 LIKE 대신 INSTR 사용 -->
+        <if test="keyword != null">
+            AND (INSTR(i.name, #{keyword}) > 0 OR INSTR(b.name, #{keyword}) > 0)
+        </if>
         ORDER BY i.id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
