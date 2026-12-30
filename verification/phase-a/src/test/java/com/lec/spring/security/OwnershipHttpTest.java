@@ -9,7 +9,7 @@ import com.lec.spring.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
@@ -31,8 +31,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {PostController.class, ItemAttachmentController.class, BrandItemController.class})
 @org.springframework.test.context.ContextConfiguration(classes = {PostController.class, ItemAttachmentController.class, BrandItemController.class, ItemController.class})
-@Import({SecurityConfig.class, ResourceAccess.class, PostAttachmentValidator.class, FileStorageService.class, RequestIdFilter.class, OwnershipHttpTest.Views.class})
+@Import({SecurityConfig.class, ResourceAccess.class, PostAttachmentValidator.class, FileStorageService.class, RequestIdFilter.class, LoginAttemptLimiter.class, OwnershipHttpTest.Views.class, OwnershipHttpTest.Csrf.class})
 class OwnershipHttpTest {
+    // - 정상 화면처럼 모든 요청에 CSRF 토큰 추가. 토큰이 없는 요청은 3단계 테스트에서 확인
+    @org.springframework.boot.test.context.TestConfiguration
+    static class Csrf {
+        @org.springframework.context.annotation.Bean
+        org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer csrfToken() {
+            return builder -> builder.defaultRequest(get("/").with(
+                    org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()));
+        }
+    }
+
     // - 라우팅·권한·바인딩은 검사하고 일부 화면 렌더링은 대체
     // - 수정 오류 폼과 redirect는 실제 뷰 처리로 확인
     @org.springframework.boot.test.context.TestConfiguration
@@ -95,7 +105,7 @@ class OwnershipHttpTest {
 
     @Test void anonymousItemAttachmentDeletionRequiresLoginAndRequestId() throws Exception {
         mvc.perform(post("/item/attachment/delete").param("id", "40"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"))
                 .andExpect(header().exists("X-Request-ID"));
         verifyNoInteractions(itemAttachments);
     }

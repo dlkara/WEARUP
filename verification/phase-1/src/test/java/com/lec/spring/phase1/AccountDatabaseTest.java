@@ -5,7 +5,7 @@ import com.lec.spring.config.oauth.PrincipalOauth2UserService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.dao.DuplicateKeyException;
@@ -35,6 +35,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class AccountDatabaseTest {
+    // - 정상 화면처럼 모든 요청에 CSRF 토큰 추가. 토큰이 없는 요청은 3단계 테스트에서 확인
+    @org.springframework.boot.test.context.TestConfiguration
+    static class Csrf {
+        @org.springframework.context.annotation.Bean
+        org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer csrfToken() {
+            return builder -> builder.defaultRequest(get("/").with(
+                    org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()));
+        }
+    }
+
     private static final String HASH = new BCryptPasswordEncoder(4).encode("pw");
 
     @DynamicPropertySource
@@ -73,8 +83,9 @@ class AccountDatabaseTest {
         db.update("INSERT INTO BrandAttachment(id, brand_id, sourcename, filename) VALUES (1,1,'verify-missing.png','verify-missing.png')");
     }
 
-    private MockHttpSession login(String username) throws Exception {
-        var result = mvc.perform(post("/login").param("username", username).param("password", "pw")).andReturn();
+    private MockHttpSession login(String username) throws Exception { return login(username, "pw"); }
+    private MockHttpSession login(String username, String password) throws Exception {
+        var result = mvc.perform(post("/login").param("username", username).param("password", password)).andReturn();
         assertThat(result.getResponse().getRedirectedUrl()).as("login " + username).doesNotContain("error");
         return (MockHttpSession) result.getRequest().getSession();
     }
@@ -92,11 +103,12 @@ class AccountDatabaseTest {
 
     @Test void profileUpdateIgnoresForgedIdAndUpdatesOnlySelf() throws Exception {
         mvc.perform(post("/user/mypage/update").session(login("alice")).param("id", "1").param("username", "admin")
-                        .param("authId", "3").param("name", "새이름").param("password", "new").param("rePassword", "new"))
+                        .param("authId", "3").param("name", "새이름").param("currentPassword", "pw")
+                        .param("password", "newpassword").param("rePassword", "newpassword"))
                 .andExpect(redirectedUrl("/user/mypage/detail"));
         assertThat(one("SELECT password FROM User WHERE id=1", String.class)).isEqualTo(HASH);
         assertThat(one("SELECT CONCAT(username,'/',name,'/',auth_id) FROM User WHERE id=2", String.class)).isEqualTo("alice/새이름/1");
-        assertThat(new BCryptPasswordEncoder().matches("new", one("SELECT password FROM User WHERE id=2", String.class))).isTrue();
+        assertThat(new BCryptPasswordEncoder().matches("newpassword", one("SELECT password FROM User WHERE id=2", String.class))).isTrue();
         login("admin");
         loginFails("alice", "pw");
     }
@@ -108,7 +120,7 @@ class AccountDatabaseTest {
                         not(containsString("name=\"id\"")), not(containsString(HASH)))));
         mvc.perform(post("/user/mypage/update").session(alice).param("username", "admin").param("name", "").param("rePassword", "x"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(allOf(containsString("value=\"alice\""), containsString("이름은 필수입니다."), containsString("비밀번호는 필수입니다."))));
+                .andExpect(content().string(allOf(containsString("value=\"alice\""), containsString("이름은 필수입니다."), containsString("현재 비밀번호가 일치하지 않습니다."))));
         mvc.perform(post("/user/mypage/update").session(login("brand1")).param("name", "x")).andExpect(status().isForbidden());
     }
 
@@ -149,11 +161,11 @@ class AccountDatabaseTest {
 
     private org.springframework.test.web.servlet.ResultActions signup(String username) throws Exception {
         return mvc.perform(post("/register/user").param("username", username).param("name", "n")
-                .param("password", "pw").param("rePassword", "pw").param("provider", "kakao").param("providerId", "555"));
+                .param("password", "password1").param("rePassword", "password1").param("provider", "kakao").param("providerId", "555"));
     }
     private org.springframework.test.web.servlet.ResultActions brandSignup(String username, String name) throws Exception {
         return mvc.perform(multipart("/register/brand").file(new MockMultipartFile("logo", new byte[0])).param("username", username)
-                .param("name", name).param("phoneNum", "02").param("password", "pw").param("rePassword", "pw"));
+                .param("name", name).param("phoneNum", "02").param("password", "password1").param("rePassword", "password1"));
     }
 
     @Test void userSignupRejectsReservedAndTakenNamesAndDropsSocialFields() throws Exception {
@@ -163,7 +175,7 @@ class AccountDatabaseTest {
         assertThat(one("SELECT COUNT(*) FROM User", Integer.class)).isEqualTo(4);
         signup("carol").andExpect(redirectedUrl("/register/registerOk"));
         assertThat(one("SELECT COUNT(*) FROM User WHERE username='carol' AND provider IS NULL AND provider_id IS NULL", Integer.class)).isEqualTo(1);
-        login("carol");
+        login("carol", "password1");
     }
 
     @Test void brandSignupLeavesUsersAloneAndSharesUsernameRule() throws Exception {
@@ -176,7 +188,7 @@ class AccountDatabaseTest {
         brandSignup("brand3", "B3").andExpect(redirectedUrl("/register/registerOk"));
         assertThat(one("SELECT id FROM Brand WHERE username='brand3'", Long.class)).isEqualTo(3L);
         assertThat(one("SELECT auth_id FROM User WHERE id=3", Integer.class)).isEqualTo(1);
-        mvc.perform(get("/brand/mypage/detail").session(login("brand3"))).andExpect(status().isOk());
+        mvc.perform(get("/brand/mypage/detail").session(login("brand3", "password1"))).andExpect(status().isOk());
     }
 
     @Test void databaseRejectsDuplicateNames() {
@@ -193,8 +205,8 @@ class AccountDatabaseTest {
     @Test void commentsAreReadableByAnyoneButChangedOnlyByAuthor() throws Exception {
         mvc.perform(get("/comment/list/1")).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1));
         mvc.perform(post("/comment/write").param("post_id", "1").param("user_id", "2").param("content", "x"))
-                .andExpect(redirectedUrlPattern("**/login"));
-        mvc.perform(post("/comment/delete").param("id", "1")).andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/comment/delete").param("id", "1")).andExpect(redirectedUrl("/login"));
 
         MockHttpSession bob = login("bob");
         mvc.perform(post("/comment/delete").session(bob).param("id", "1")).andExpect(status().isForbidden());

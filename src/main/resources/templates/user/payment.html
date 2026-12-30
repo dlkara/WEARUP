@@ -18,7 +18,7 @@
 
     <div class="plans-container">
         <div class="plan-cards">
-            <div class="plan-card" id="silver-plan" onclick="selectPlan(1)">
+            <div class="plan-card" id="silver-plan" data-plan-id="1">
                 <div class="plan-header">
                     <h3 class="plan-title">Silver</h3>
                     <p class="plan-price">50,000원<span class="price-period">/월</span></p>
@@ -31,7 +31,7 @@
                 <div class="plan-badge">가성비</div>
             </div>
 
-            <div class="plan-card" id="gold-plan" onclick="selectPlan(2)">
+            <div class="plan-card" id="gold-plan" data-plan-id="2">
                 <div class="plan-header">
                     <h3 class="plan-title">Gold</h3>
                     <p class="plan-price">70,000원<span class="price-period">/월</span></p>
@@ -45,7 +45,7 @@
                 <div class="plan-badge popular">인기</div>
             </div>
 
-            <div class="plan-card" id="vip-plan" onclick="selectPlan(3)">
+            <div class="plan-card" id="vip-plan" data-plan-id="3">
                 <div class="plan-header">
                     <h3 class="plan-title">VIP</h3>
                     <p class="plan-price">100,000원<span class="price-period">/월</span></p>
@@ -68,7 +68,10 @@
     </div>
 </main>
 
-<script>
+<script th:nonce="${cspNonce}">
+    document.querySelectorAll('[data-plan-id]').forEach(card =>
+        card.addEventListener('click', () => selectPlan(Number(card.dataset.planId))));
+
     function selectPlan(id) {
         document.getElementById("planId").value = id;
 

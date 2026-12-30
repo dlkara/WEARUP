@@ -15,6 +15,8 @@ public class UserUpdateForm {
 
     private String name;
     @ToString.Exclude
+    private String currentPassword;
+    @ToString.Exclude
     private String password;
     @ToString.Exclude
     private String rePassword;
@@ -23,6 +25,11 @@ public class UserUpdateForm {
     private String zipcode;
     private String address;
     private String addressDetail;
+
+    // - 새 비밀번호를 비워 두면 기존 비밀번호 유지
+    public boolean wantsPasswordChange() {
+        return (password != null && !password.isEmpty()) || (rePassword != null && !rePassword.isEmpty());
+    }
 
     public static UserUpdateForm from(User user) {
         UserUpdateForm form = new UserUpdateForm();

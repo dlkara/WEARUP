@@ -11,7 +11,7 @@
 
 <body style="margin-top: 0">
 	<th:block th:if="${error}">
-		<script th:inline="javascript">
+		<script th:nonce="${cspNonce}" th:inline="javascript">
 			alert([[${error}]]);
 		</script>
 	</th:block>
@@ -188,7 +188,7 @@
 		<!-- 8. 계정 상태 -->
 		<section class="info-section">
 			<h2 class="section-title">계정 관리</h2>
-			<form th:action="@{/user/withdraw}" method="post" onsubmit="return confirm('정말 탈퇴하시겠습니까?')">
+			<form th:action="@{/user/withdraw}" method="post" data-confirm="정말 탈퇴하시겠습니까?">
 				<button type="submit" class="login-btn danger">탈퇴하기</button>
 			</form>
 		</section>

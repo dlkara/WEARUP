@@ -62,7 +62,7 @@
 				<div class="form-group" data-type="zipcode">
 					<label th:for="zipcode">우편번호</label>
 					<input type="text" th:field="*{zipcode}" readonly class="readonly-input">
-					<button type="button" onclick="searchAddress()">주소 찾기</button>
+					<button type="button" data-search-address>주소 찾기</button>
 				</div>
 				
 				<div class="form-group">
@@ -125,12 +125,12 @@
 			<!-- 버튼 영역 -->
 			<div class="form-actions">
 				<button type="submit" class="rental-confirm-btn">대여 확정하기</button>
-				<button type="button" class="cancel-btn" onclick="history.back()">이전으로</button>
+				<button type="button" class="cancel-btn" data-back>이전으로</button>
 			</div>
 		</form>
 	</div>
 	
-	<script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+	<script th:nonce="${cspNonce}" src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 	<script th:src="@{/js/address.js}"></script>
 </body>
 </html>
