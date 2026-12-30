@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.security.EmailPolicy;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -91,6 +92,8 @@ public class BrandController {
         boolean currentPasswordMatches = currentPassword != null && passwordEncoder.matches(currentPassword,
                 brandService.selectById(principal.getBrand().getId()).getPassword());
         validator.validatePasswords(password, password2, currentPasswordMatches, result);
+        validator.validateEmail(brand.getEmail(), brandService.selectById(principal.getBrand().getId()).getEmail(), currentPasswordMatches, result);
+        brand.setEmail(EmailPolicy.normalize(brand.getEmail()));
         validator.validate(brand, result);
         if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
             redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);
@@ -99,6 +102,7 @@ public class BrandController {
 
         if (result.hasErrors()) {
             redirectAttributes.addFlashAttribute("phoneNum", brand.getPhoneNum());
+            redirectAttributes.addFlashAttribute("email", brand.getEmail());
             redirectAttributes.addFlashAttribute("description", brand.getDescription());
             redirectAttributes.addFlashAttribute("passwordFields", password != null && !password.isBlank());
             for (FieldError err : result.getFieldErrors()) {

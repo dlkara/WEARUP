@@ -1,5 +1,6 @@
 package com.lec.spring.repository;
 
+import org.apache.ibatis.annotations.Param;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.User;
 
@@ -33,4 +34,6 @@ public interface BrandRepository {
 
     // 대기 중인 브랜드만 반려. 이미 처리했으면 0
     int reject(Long id);
+
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
 }

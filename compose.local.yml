@@ -28,6 +28,12 @@ services:
       start_period: 60s
       retries: 24
 
+  # - 앱이 보낸 메일을 실제로 발송하지 않고 http://localhost:8025 에서 보여줌
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
   app:
     image: wearup-local:dev
     build:
@@ -42,6 +48,8 @@ services:
       SPRING_PROFILES_ACTIVE: local
       DB_HOST: mysql
       DB_PORT: 3306
+      MAIL_HOST: mail
+      APP_BASE_URL: http://localhost:${APP_PORT:-8080}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-wearup_local}
       MYSQL_USER: ${MYSQL_USER:-wearup}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.local}

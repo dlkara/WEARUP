@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS Brand;
 DROP TABLE IF EXISTS Comment;
 DROP TABLE IF EXISTS Item;
 DROP TABLE IF EXISTS Notification;
+DROP TABLE IF EXISTS PasswordReset;
 DROP TABLE IF EXISTS Payment;
 DROP TABLE IF EXISTS Plan;
 DROP TABLE IF EXISTS Post;
@@ -61,6 +62,7 @@ CREATE TABLE Brand
     username        VARCHAR(100)  NOT NULL,
     password        VARCHAR(100)  NOT NULL,
     phone_num       VARCHAR(13)   NOT NULL,
+    email           VARCHAR(100)  NULL COMMENT '비밀번호 찾기에 사용',
     description     VARCHAR(1000) NULL,
     is_actived      BOOLEAN       NOT NULL DEFAULT TRUE,
     approval        ENUM ('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING' COMMENT '가입 승인. 승인 전에는 로그인 불가',
@@ -126,6 +128,19 @@ CREATE TABLE Notification
     CONSTRAINT FK_User_TO_Notification FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
     CONSTRAINT FK_Brand_TO_Notification FOREIGN KEY (brand_id) REFERENCES Brand (id) ON DELETE CASCADE
 ) COMMENT '회원과 브랜드에게 보여줄 알림';
+
+CREATE TABLE PasswordReset
+(
+    id         INT      NOT NULL AUTO_INCREMENT,
+    user_id    INT      NULL,
+    brand_id   INT      NULL,
+    token_hash CHAR(64) NOT NULL COMMENT '메일로 보낸 값의 SHA-256. 원래 값은 저장하지 않음',
+    created_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    UNIQUE KEY UK_PasswordReset_token (token_hash),
+    CONSTRAINT FK_User_TO_PasswordReset FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Brand_TO_PasswordReset FOREIGN KEY (brand_id) REFERENCES Brand (id) ON DELETE CASCADE
+) COMMENT '비밀번호 재설정 요청';
 
 CREATE TABLE Post
 (

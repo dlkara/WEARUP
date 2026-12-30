@@ -104,6 +104,10 @@
 
 
     <!-- 회원 상태(status_account) 정지·복구. 탈퇴한 계정은 되살리지 않음 -->
+    <update id="updatePassword">
+        UPDATE User SET password = #{password} WHERE id = #{id}
+    </update>
+
     <update id="updateStatusAccount">
         UPDATE User
         SET status_account = #{status}

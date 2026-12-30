@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.security.EmailPolicy;
 import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.BrandAttachment;
@@ -140,6 +141,13 @@ public class RegisterController {
             hasError = true;
         }
         
+        String emailError = EmailPolicy.rejectReason(brand.getEmail());
+        if (emailError != null) {
+            redirectAttributes.addFlashAttribute("error_email", emailError);
+            hasError = true;
+        }
+        brand.setEmail(EmailPolicy.normalize(brand.getEmail()));
+
         // 1-7) 로고는 선택이지만 올렸다면 이미지여야 함
         if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
             redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);

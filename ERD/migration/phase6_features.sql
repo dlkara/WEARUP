@@ -18,3 +18,20 @@ CREATE TABLE Notification
     CONSTRAINT FK_User_TO_Notification FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
     CONSTRAINT FK_Brand_TO_Notification FOREIGN KEY (brand_id) REFERENCES Brand (id) ON DELETE CASCADE
 ) COMMENT '회원과 브랜드에게 보여줄 알림';
+
+-- [2] 비밀번호 찾기
+ALTER TABLE Brand
+    ADD COLUMN email VARCHAR(100) NULL COMMENT '비밀번호 찾기에 사용' AFTER phone_num;
+
+CREATE TABLE PasswordReset
+(
+    id         INT      NOT NULL AUTO_INCREMENT,
+    user_id    INT      NULL,
+    brand_id   INT      NULL,
+    token_hash CHAR(64) NOT NULL COMMENT '메일로 보낸 값의 SHA-256. 원래 값은 저장하지 않음',
+    created_at DATETIME NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    UNIQUE KEY UK_PasswordReset_token (token_hash),
+    CONSTRAINT FK_User_TO_PasswordReset FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Brand_TO_PasswordReset FOREIGN KEY (brand_id) REFERENCES Brand (id) ON DELETE CASCADE
+) COMMENT '비밀번호 재설정 요청';

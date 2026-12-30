@@ -44,6 +44,11 @@
 			</div>
 
 			<div class="info-group">
+				<div class="detail-label">이메일</div>
+				<div class="detail-value" th:text="${brand.email} ?: '등록 안 함'"></div>
+			</div>
+
+			<div class="info-group">
 				<div class="detail-label">브랜드 소개</div>
 				<div class="detail-value description" th:text="${brand.description}"></div>
 			</div>

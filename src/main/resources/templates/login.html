@@ -28,6 +28,13 @@
 			<p>로그아웃 되었습니다.</p>
 		</div>
 		
+		<div th:if="${param.reset}" class="alert alert-success">
+			<p>비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.</p>
+		</div>
+		<div th:if="${param.expired}" class="alert alert-error">
+			<p>비밀번호가 변경되어 로그아웃되었습니다. 다시 로그인해 주세요.</p>
+		</div>
+		
 		<!-- 로그인 폼 -->
 		<form th:action="@{/login}" method="post">
 			<div class="form-group">
@@ -54,6 +61,7 @@
 		
 		<!-- 회원가입 링크 -->
 		<div class="register-link">
+			<p th:if="${@environment.getProperty('app.password-reset.enabled', 'false') == 'true'}">비밀번호를 잊으셨나요? <a th:href="@{/password/forgot}">비밀번호 찾기</a></p>
 			<p>계정이 없으신가요? <a th:href="@{/register/kind}">회원가입</a></p>
 		</div>
 	</div>
