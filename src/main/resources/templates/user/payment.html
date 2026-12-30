@@ -15,6 +15,7 @@
 
 <main class="payment-container">
     <h2 class="section-title">구독 등급 선택</h2>
+    <p class="alert alert-success">데모 서비스입니다. 실제로 결제되지 않으며, 버튼을 누르면 바로 구독이 시작됩니다.</p>
     <p th:if="${error}" th:text="${error}" class="error-message">구독 등급을 선택해 주세요.</p>
 
     <div class="plans-container">
@@ -40,7 +41,6 @@
                 <div class="plan-features">
                     <ul>
                         <li>주 최대 5개 아이템 대여</li>
-                        <li>카드 무이자 할부 3개월 지원</li>
                     </ul>
                 </div>
                 <div class="plan-badge popular">인기</div>
@@ -55,7 +55,6 @@
                     <ul>
                         <li>주 최대 10개 아이템 대여</li>
                         <li>VIP 전용 웰컴 기프트 박스 발송</li>
-                        <li>카드 무이자 할부 6개월 혜택 제공</li>
                     </ul>
                 </div>
                 <div class="plan-badge">프리미엄</div>
@@ -64,7 +63,7 @@
 
         <form th:action="@{/user/payment}" method="post" class="payment-form">
             <input type="hidden" name="planId" id="planId">
-            <button type="submit" class="login-btn payment-btn">결제하기</button>
+            <button type="submit" class="login-btn payment-btn">데모 구독 시작</button>
         </form>
     </div>
 </main>

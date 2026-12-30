@@ -24,4 +24,14 @@ public class Brand {
 
     private String description;
     private Boolean isActived;
+    private String approval;   // PENDING, APPROVED, REJECTED
+    private String logoFilename;
+
+    public String getApprovalLabel() {
+        return switch (approval) {
+            case "APPROVED" -> "승인됨";
+            case "REJECTED" -> "반려";
+            default -> "승인 대기";
+        };
+    }
 }

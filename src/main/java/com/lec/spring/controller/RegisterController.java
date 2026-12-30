@@ -182,6 +182,7 @@ public class RegisterController {
             brandAttachmentService.save(attachment);
         }
         
+        redirectAttributes.addFlashAttribute("message", "가입 신청이 접수되었습니다. 관리자가 승인하면 로그인할 수 있습니다.");
         return "redirect:/register/registerOk";
     }
 

@@ -1,10 +1,13 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.config.PrincipalUserDetails;
+import com.lec.spring.service.BrandService;
 import com.lec.spring.service.RefundService;
 import com.lec.spring.domain.SalesByMonth;
 import com.lec.spring.domain.SalesByPlan;
 import com.lec.spring.service.AdminSalesService;
 import com.lec.spring.service.AdminUsersService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +23,10 @@ public class AdminController {
 	private final AdminUsersService adminUsersService;
 	
 	private final RefundService refundService;
+	private final BrandService brandService;
 
-	public AdminController(AdminSalesService adminSalesService, AdminUsersService adminUsersService, RefundService refundService) {
+	public AdminController(AdminSalesService adminSalesService, AdminUsersService adminUsersService, RefundService refundService, BrandService brandService) {
+		this.brandService = brandService;
 		this.refundService = refundService;
 		this.adminSalesService = adminSalesService;
 		this.adminUsersService = adminUsersService;
@@ -142,5 +147,27 @@ public class AdminController {
 	public String rejectRefund(@PathVariable Long id) {
 		refundService.reject(id);
 		return "redirect:/admin/refunds";
+	}
+
+
+	// 4. 브랜드 가입 승인
+	@GetMapping("/brands")
+	public String brands(Model model) {
+		model.addAttribute("brands", brandService.findForReview());
+		return "admin/brands";
+	}
+
+	// 4-1) 승인하면 바로 로그인 가능
+	@PostMapping("/brands/{id}/approve")
+	public String approveBrand(@PathVariable Long id, @AuthenticationPrincipal PrincipalUserDetails principal) {
+		brandService.approve(id, principal.getUser().getId());
+		return "redirect:/admin/brands";
+	}
+
+	// 4-2) 반려. 나중에 다시 승인할 수 있음
+	@PostMapping("/brands/{id}/reject")
+	public String rejectBrand(@PathVariable Long id, @AuthenticationPrincipal PrincipalUserDetails principal) {
+		brandService.reject(id, principal.getUser().getId());
+		return "redirect:/admin/brands";
 	}
 }

@@ -43,10 +43,10 @@ VALUES (3, NULL, 'admin', '$2a$10$.JN4oKC7Nr6oR8NgYxX3fOvtAn3OOURyYPNDf4Y/E5hfWK
        (1, 2, 'user3', '$2a$10$zT51nN0ycpAvSg5aimPoUuOIyg94ktXJzLhWHGxeJQ8iDqXB4vqRm', '회원3', '07761', '서울 강서구 가로공원로 172', '103동 1101호', '010-3333-3333', 0, 'INACTIVE', 'ACTIVE', NULL, 1)
 ;
 
-INSERT INTO Brand (Brand.auth_id, name, username, password, phone_num, is_actived, description)
-VALUES (2, '브랜드1', 'brand1', '$2a$10$LJQ8kSeSfv2anNw8yFYOkejXXY78jd8KT9eQyP2rfI5fo9.FrHe0e', '031-1234-5678', true, 'brand1 입니다.'),
-       (2, '브랜드2', 'brand2', '$2a$10$6H6Ff0AGq8PN6lI.1PFa5O.m6DMLo6nd.ZNyc9zzedruNF8SjKfd2', '02-1111-2222', true, 'brand2 입니다.'),
-       (2, '브랜드3', 'brand3', '$2a$10$w8sCZyjvga4hxJYLlq3aSOzHGkwQmwEpDu87bUDdgD6CJv5kfhXpC', '02-1111-2222', true, 'brand3 입니다.')
+INSERT INTO Brand (Brand.auth_id, name, username, password, phone_num, is_actived, approval, description)
+VALUES (2, '브랜드1', 'brand1', '$2a$10$LJQ8kSeSfv2anNw8yFYOkejXXY78jd8KT9eQyP2rfI5fo9.FrHe0e', '031-1234-5678', true, 'APPROVED', 'brand1 입니다.'),
+       (2, '브랜드2', 'brand2', '$2a$10$6H6Ff0AGq8PN6lI.1PFa5O.m6DMLo6nd.ZNyc9zzedruNF8SjKfd2', '02-1111-2222', true, 'APPROVED', 'brand2 입니다.'),
+       (2, '브랜드3', 'brand3', '$2a$10$w8sCZyjvga4hxJYLlq3aSOzHGkwQmwEpDu87bUDdgD6CJv5kfhXpC', '02-1111-2222', true, 'APPROVED', 'brand3 입니다.')
 ;
 
 INSERT INTO BrandAttachment(brand_id, sourcename, filename)

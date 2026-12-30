@@ -38,7 +38,7 @@
 				<td th:text="${refund.bankName}"></td>
 				<td th:text="${refund.holder}"></td>
 				<td th:text="${refund.accountNumber}"></td>
-				<td th:if="${refund.status == 'REQUESTED'}" class="refund-actions">
+				<td th:if="${refund.status == 'REQUESTED'}" class="row-actions">
 					<form th:action="@{/admin/refunds/{id}/complete(id=${refund.id})}" method="post"
 						  data-confirm="계좌로 지급했습니까? 완료하면 계좌번호가 가려집니다.">
 						<button type="submit" class="unban-btn">지급 완료</button>

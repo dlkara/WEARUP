@@ -60,6 +60,7 @@ CREATE TABLE Brand
     phone_num       VARCHAR(13)   NOT NULL,
     description     VARCHAR(1000) NULL,
     is_actived      BOOLEAN       NOT NULL DEFAULT TRUE,
+    approval        ENUM ('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING' COMMENT '가입 승인. 승인 전에는 로그인 불가',
     PRIMARY KEY (id)
 );
 

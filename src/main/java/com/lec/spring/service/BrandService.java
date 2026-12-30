@@ -32,4 +32,13 @@ public interface BrandService {
     // 계정 탈퇴
     int myDelete(Long id);
 
+    // 관리자 화면용 목록
+    List<Brand> findForReview();
+
+    // 가입 승인
+    void approve(Long id, Long adminId);
+
+    // 가입 반려
+    void reject(Long id, Long adminId);
+
 }
