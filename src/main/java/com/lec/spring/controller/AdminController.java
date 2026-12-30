@@ -135,7 +135,7 @@ public class AdminController {
 		return "admin/refunds";
 	}
 
-	// 3-1) 지급 완료 처리
+	// 3-1) 완료 처리
 	@PostMapping("/refunds/{id}/complete")
 	public String completeRefund(@PathVariable Long id) {
 		refundService.complete(id);

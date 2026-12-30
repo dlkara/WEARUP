@@ -18,6 +18,8 @@
     <h2>포인트 환급</h2>
     <p class="subheading">WEAR UP TO LEVEL UP</p>
 
+    <p class="alert alert-success">데모 서비스입니다. 환급을 신청하면 포인트가 차감되지만 실제로 지급되지는 않으며, 계좌 정보도 받지 않습니다.</p>
+
     <!-- 성공 메시지 -->
     <div th:if="${success}" class="alert alert-success">
         <p th:text="${success}">환급 요청이 성공적으로 처리되었습니다.</p>
@@ -43,26 +45,7 @@
             <small class="form-help">최소 환급 금액은 10,000원입니다.</small>
         </div>
 
-        <div class="form-group">
-            <label for="bankName">은행명 *</label>
-            <input type="text" id="bankName" th:field="*{bankName}" placeholder="은행명을 입력하세요">
-            <p th:if="${#fields.hasErrors('bankName')}" th:errors="*{bankName}" class="field-error">오류</p>
-
-        </div>
-
-        <div class="form-group">
-            <label for="holder">예금주 *</label>
-            <input type="text" id="holder" th:field="*{holder}" placeholder="예금주명을 입력하세요">
-            <p th:if="${#fields.hasErrors('holder')}" th:errors="*{holder}" class="field-error">오류</p>
-        </div>
-
-        <div class="form-group">
-            <label for="accountNumber">계좌번호 *</label>
-            <input type="text" id="accountNumber" th:field="*{accountNumber}" placeholder="계좌번호를 입력하세요 (- 제외)">
-            <p th:if="${#fields.hasErrors('accountNumber')}" th:errors="*{accountNumber}" class="field-error">오류</p>
-        </div>
-
-        <button type="submit" class="login-btn">환급 요청</button>
+        <button type="submit" class="login-btn">데모 환급 신청</button>
     </form>
 
     <!-- 환급 신청 내역 -->

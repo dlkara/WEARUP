@@ -31,9 +31,6 @@ public class RefundServiceImpl implements RefundService {
         RefundRequest refund = new RefundRequest();
         refund.setUserId(userId);
         refund.setAmount(form.getAmount());
-        refund.setBankName(form.getBankName().trim());
-        refund.setHolder(form.getHolder().trim());
-        refund.setAccountNumber(form.getAccountNumber());
         refundRepository.save(refund);
         MutationLog.success("REQUEST", "REFUND", refund.getId(), userId);
     }

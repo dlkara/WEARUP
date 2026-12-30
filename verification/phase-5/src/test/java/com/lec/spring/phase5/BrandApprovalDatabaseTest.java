@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * - 브랜드 가입 승인과 데모 결제 표시를 실제 MySQL에서 확인
+ * - 브랜드 가입 승인과 데모 결제·환급 표시를 실제 MySQL에서 확인
  * - 테스트마다 모든 테이블을 지우고 다시 만들므로 이름이 wearup_verify인 DB만 허용
  */
 @EnabledIfEnvironmentVariable(named = "WEARUP_VERIFY_DB_URL", matches = "jdbc:mysql://(localhost|127\\.0\\.0\\.1)(:\\d+)?/wearup_verify([?].*)?")
@@ -142,9 +142,24 @@ class BrandApprovalDatabaseTest {
 
     @Test void migrationKeepsExistingBrandsActive() {
         db.execute("ALTER TABLE Brand DROP COLUMN approval");
-        new ResourceDatabasePopulator(new FileSystemResource("ERD/migration/phase5_brand_approval.sql")).execute(db.getDataSource());
+        db.execute("ALTER TABLE RefundRequest ADD COLUMN bank_name VARCHAR(30), ADD COLUMN holder VARCHAR(30), ADD COLUMN account_number VARCHAR(30)");
+        db.update("INSERT INTO RefundRequest(user_id, amount, bank_name, holder, account_number) VALUES (2,10000,'b','h','1-2')");
+        new ResourceDatabasePopulator(new FileSystemResource("ERD/migration/phase5_rules.sql")).execute(db.getDataSource());
         assertThat(db.queryForObject("SELECT approval FROM Brand WHERE id=1", String.class)).isEqualTo("APPROVED");
         db.update("INSERT INTO Brand(auth_id, name, username, password, phone_num) VALUES (2,'n','newbrand','x','02')");
         assertThat(approval()).isEqualTo("PENDING");
+        // - 환급 신청은 남기고 계좌 정보만 삭제
+        assertThat(db.queryForMap("SELECT * FROM RefundRequest")).containsEntry("amount", 10000).doesNotContainKeys("bank_name", "holder", "account_number");
+    }
+
+    @Test void refundIsDemoAndAsksForNoAccount() throws Exception {
+        db.update("UPDATE User SET point = 10000 WHERE id=2");
+        MockHttpSession user = login("user2");
+        mvc.perform(get("/user/mypage/point").session(user)).andExpect(content().string(allOf(containsString("실제로 지급되지는 않으며"),
+                not(containsString("name=\"bankName\"")), not(containsString("name=\"holder\"")), not(containsString("name=\"accountNumber\"")))));
+        var flash = mvc.perform(post("/user/mypage/point").with(csrf()).session(user).param("amount", "10000")).andReturn().getFlashMap();
+        assertThat(flash.get("success").toString()).contains("실제로 지급되지 않습니다");
+        assertThat(num("SELECT point FROM User WHERE id=2")).isZero();
+        mvc.perform(get("/admin/refunds").session(login("admin"))).andExpect(content().string(allOf(containsString("(데모)"), containsString("user2"), not(containsString("계좌번호")))));
     }
 }

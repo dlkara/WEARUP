@@ -6,15 +6,15 @@
 <mapper namespace="com.lec.spring.repository.RefundRepository">
 
     <sql id="SELECT_BASE">
-        SELECT r.id, r.user_id, u.username, r.amount, r.bank_name, r.holder, r.account_number,
+        SELECT r.id, r.user_id, u.username, r.amount,
                r.status, r.requested_at, r.processed_at
         FROM RefundRequest r
                  JOIN User u ON r.user_id = u.id
     </sql>
 
     <insert id="save" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
-        INSERT INTO RefundRequest (user_id, amount, bank_name, holder, account_number)
-        VALUES (#{userId}, #{amount}, #{bankName}, #{holder}, #{accountNumber})
+        INSERT INTO RefundRequest (user_id, amount)
+        VALUES (#{userId}, #{amount})
     </insert>
 
     <select id="findById" resultType="com.lec.spring.domain.RefundRequest">
@@ -34,12 +34,10 @@
         LIMIT 200
     </select>
 
-    <!-- 처리가 끝나면 계좌번호는 마지막 4자리만 남김 -->
     <update id="process">
         UPDATE RefundRequest
         SET status = #{status},
-            processed_at = NOW(),
-            account_number = LPAD(RIGHT(account_number, 4), CHAR_LENGTH(account_number), '*')
+            processed_at = NOW()
         WHERE id = #{id}
           AND status = 'REQUESTED'
     </update>
