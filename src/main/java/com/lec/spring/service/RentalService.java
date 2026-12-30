@@ -1,4 +1,5 @@
 package com.lec.spring.service;
+import com.lec.spring.domain.User;
 import com.lec.spring.domain.Rental;
 import java.util.List;
 
@@ -16,8 +17,8 @@ public interface RentalService {
     // 연체 상태 갱신
     void updateOverdueStatus();
 
-    // 대여 등록
-    void rentItem(Rental rental);
+    // 대여 등록. 상품·횟수 확인부터 배송지 저장까지 한 번에 처리
+    void rentItem(Long userId, Long itemId, User delivery);
 
     // 유저의 현재 대여중인 상품 개수 조회
     int countActiveRentalsByUserId(Long userId);

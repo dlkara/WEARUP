@@ -10,6 +10,7 @@
             p.content "p_content",
             p.items "p_items",
             p.created_at "p_created_at",
+            p.reward_point "p_reward_point",
             u.id "u_id",
             u.username "u_username",
             u.password "u_password",
@@ -54,18 +55,45 @@
         <result column="p_content" property="content"/>
         <result column="p_items" property="items"/>
         <result column="p_created_at" property="createdAt"/>
+        <result column="p_reward_point" property="rewardPoint"/>
+        <result column="p_thumbnail" property="thumbnail"/>
+        <result column="p_comment_count" property="commentCount"/>
         <association property="user" resultMap="mapUser"/>
     </resultMap>
 
 
     <insert id="save" flushCache="true" parameterType="com.lec.spring.domain.Post" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
-        INSERT INTO Post(user_id, content, items, created_at)
-        VALUES (#{user.id}, #{content}, #{items}, now());
+        INSERT INTO Post(user_id, content, items, created_at, reward_point)
+        VALUES (#{user.id}, #{content}, #{items}, now(), #{rewardPoint});
     </insert>
 
-    <select id="findAll" resultMap="mapPost">
-        <include refid="SELECT_BASE"/>
+    <!-- 목록: 글마다 다시 조회하지 않도록 대표 이미지와 댓글 수를 함께 조회 -->
+    <sql id="SELECT_LIST">
+        SELECT p.id "p_id",
+               p.content "p_content",
+               p.items "p_items",
+               p.created_at "p_created_at",
+               u.id "u_id",
+               u.username "u_username",
+               u.status_account "u_status_account",
+               (SELECT a.filename FROM Attachment a WHERE a.post_id = p.id ORDER BY a.id LIMIT 1) "p_thumbnail",
+               (SELECT COUNT(*) FROM Comment c WHERE c.post_id = p.id) "p_comment_count"
+        FROM Post p
+                 JOIN User u ON p.user_id = u.id
+    </sql>
+
+    <select id="findPage" resultMap="mapPost">
+        <include refid="SELECT_LIST"/>
         ORDER BY p.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countRewardedToday" resultType="int">
+        SELECT COUNT(*)
+        FROM Post
+        WHERE user_id = #{userId}
+          AND reward_point > 0
+          AND created_at >= CURDATE()
     </select>
 
     <select id="findById" parameterType="long" resultMap="mapPost">
@@ -86,22 +114,15 @@
         WHERE id = #{id}
     </delete>
 
-    <select id="selectFromRow" parameterType="map" resultType="com.lec.spring.domain.Post" resultMap="mapPost">
-        <include refid="SELECT_BASE"/>
-        ORDER BY p.id DESC
-        LIMIT #{rows} OFFSET #{from}
-    </select>
-
     <select id="countAll" resultType="int">
         SELECT COUNT(*)
         FROM Post
     </select>
 
-    <select id="findByUserId" resultType="com.lec.spring.domain.Post">
-        SELECT *
-        FROM Post
-        WHERE user_id = #{userId}
-        ORDER BY created_at DESC
+    <select id="findByUserId" resultMap="mapPost">
+        <include refid="SELECT_LIST"/>
+        WHERE p.user_id = #{userId}
+        ORDER BY p.created_at DESC
     </select>
 
     <select id="findUserById" resultType="com.lec.spring.domain.User">

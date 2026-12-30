@@ -125,7 +125,7 @@ class PlatformDatabaseTest {
         for (String p : List.of("/login", "/register/user", "/register/brand", "/register/kind", "/register/registerOk", "/post/list", "/item/list", "/item/detail/1")) pages.put(p, new MockHttpSession());
         for (String p : List.of("/post/detail/1", "/post/write", "/post/update/1", "/user/mypage/detail", "/user/mypage/update", "/user/mypage/point", "/user/payment")) pages.put(p, alice);
         for (String p : List.of("/brand/list", "/brand/item/write", "/brand/item/detail/1", "/brand/item/update/1", "/brand/mypage/detail", "/brand/mypage/update", "/brand/rental/list", "/brand/delivery/list")) pages.put(p, brand);
-        for (String p : List.of("/admin/users", "/admin/sales")) pages.put(p, admin);
+        for (String p : List.of("/admin/users", "/admin/sales", "/admin/refunds")) pages.put(p, admin);
         Set<String> nonces = new HashSet<>();
         for (var page : pages.entrySet()) {
             var response = mvc.perform(get(page.getKey()).session(page.getValue())).andExpect(status().isOk()).andReturn().getResponse();

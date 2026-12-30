@@ -14,7 +14,11 @@ import java.util.List;
 public interface PostRepository {
 	
 	// 전체 글 목록 : 최신순 (SELECT) -> List<>
-	List<Post> findAll();
+	// 대표 이미지와 댓글 수를 함께 조회
+	List<Post> findPage(@Param("limit") int limit, @Param("offset") int offset);
+
+	// 오늘 포인트를 받은 글 수
+	int countRewardedToday(Long userId);
 	
 	// 새 글 작성 (INSERT) <- Post(user_id, content, items)
 	int save(Post post);

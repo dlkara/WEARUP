@@ -173,7 +173,7 @@ class OwnershipHttpTest {
         verify(postService).deleteById(10L);
     }
     @Test void publicItemListAndOwningBrandUpdateRemainAvailable() throws Exception {
-        when(itemService.list()).thenReturn(List.of());
+        when(itemService.list(null, 1)).thenReturn(new PageResult<>(List.of(), 1, false));
         mvc.perform(get("/item/list")).andExpect(status().isOk()).andExpect(view().name("item/list"));
         mvc.perform(multipart("/brand/item/update").param("id", "20").param("name", "shirt")
                         .param("description", "cotton").param("category", "top").param("statusItem", "A").with(brand(2)))

@@ -1,5 +1,6 @@
 package com.lec.spring.service;
 
+import com.lec.spring.domain.PageResult;
 import com.lec.spring.domain.Item;
 import org.springframework.ui.Model;
 import org.springframework.web.multipart.MultipartFile;
@@ -9,11 +10,8 @@ import java.util.Map;
 
 public interface ItemService {
 
-    // 전체 상품 목록 조회
-    List<Item> list();
-
-    // 카테고리 별 상품 목록 조회
-    List<Item> findByCategory(String category);
+    // 상품 목록 한 페이지 조회. category가 null이면 전체
+    PageResult<Item> list(String category, int page);
 
     // 상품 등록
     void save(Item item);
@@ -27,8 +25,8 @@ public interface ItemService {
     // 상품 정보 수정
     int update(Item item);
 
-    // 상품 사용 불가능 상태로 변경
-    int markAsUnavailable(Long id);
+    // 대여 가능한 상품을 대여 중으로 변경. 이미 대여 중이거나 삭제됐으면 0
+    int claim(Long id);
 
     // 상품 존재하지 않은 상태로 변경 (is_exist =false)
     int markAsNotExist(Long id);

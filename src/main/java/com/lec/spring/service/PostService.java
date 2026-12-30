@@ -1,5 +1,6 @@
 package com.lec.spring.service;
 
+import com.lec.spring.domain.PageResult;
 // Service layer
 // - Business logic, Transaction 담당
 // - Controller 와 Data 레이어의 분리
@@ -14,7 +15,7 @@ import java.util.Map;
 public interface PostService {
 	
 	// 글 목록
-	List<Post> list();
+	PageResult<Post> list(int page);
 	
 	// 글 작성
 	int write(Post post, Map<String, MultipartFile> files);

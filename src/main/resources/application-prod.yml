@@ -19,7 +19,6 @@ spring:
   thymeleaf:
     prefix: classpath:/templates/
     suffix: .html
-    cache: false
 
 
   # MySQL 등 spring-jdbc 사용 시 아래 정보 없으면 서버 가동 시 에러

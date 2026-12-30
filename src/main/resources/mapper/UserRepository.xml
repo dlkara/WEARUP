@@ -65,18 +65,6 @@
         WHERE id = #{id}
     </update>
 
-    <update id="updateUserPlanId">
-        UPDATE User
-        SET plan_id = #{planId}
-        WHERE id = #{id}
-    </update>
-
-    <update id="updatePaidAt" parameterType="long">
-        UPDATE User
-        SET paid_at = NOW()
-        WHERE id = #{id}
-    </update>
-
     <update id="refundPoint">
         UPDATE User
         SET point = point - #{amount}
@@ -88,10 +76,24 @@
         UPDATE User SET point = point + #{amount} WHERE id = #{id}
     </update>
 
-    <update id="increaseRentalCount" parameterType="long">
-        UPDATE User
-        SET rental_cnt = rental_cnt + 1
-        WHERE id = #{userId}
+    <!-- 정지·구독 만료·횟수 초과면 0행. 동시에 요청해도 한도를 넘지 않음 -->
+    <update id="useRental" parameterType="long">
+        UPDATE User u
+            JOIN Plan p ON u.plan_id = p.id
+        SET u.rental_cnt = u.rental_cnt + 1
+        WHERE u.id = #{userId}
+          AND u.status_account = 'ACTIVE'
+          AND <include refid="ACTIVE_PLAN"/>
+          AND u.rental_cnt &lt; p.count
+    </update>
+
+    <select id="lockById" resultType="long">
+        SELECT id FROM User WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 이미 환급해서 모자라면 0까지만 회수 -->
+    <update id="takePoint">
+        UPDATE User SET point = GREATEST(point - #{amount}, 0) WHERE id = #{id}
     </update>
 
     <update id="updateStatusToDeleted" parameterType="long">
@@ -129,20 +131,40 @@
         WHERE id = #{id}
     </update>
 
-    <update id="updateStatusPlan">
-        UPDATE User
-        SET plan_id = #{planId},
-            status_plan = 'ACTIVE'
-        WHERE id = #{id}
+    <!-- 구독 중인지 판정. 결제일을 포함해 28일 동안 유효하고 해지 스케줄러와 기준이 같음 -->
+    <sql id="ACTIVE_PLAN">
+        (u.plan_id IS NOT NULL AND u.status_plan = 'ACTIVE'
+            AND u.paid_at IS NOT NULL AND DATEDIFF(NOW(), u.paid_at) &lt; 28)
+    </sql>
+
+    <select id="hasActivePlan" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM User u
+        WHERE u.id = #{id}
+          AND <include refid="ACTIVE_PLAN"/>
+    </select>
+
+    <update id="startPlan">
+        UPDATE User u
+        SET u.plan_id = #{planId},
+            u.status_plan = 'ACTIVE',
+            u.rental_cnt = 0,
+            u.paid_at = NOW()
+        WHERE u.id = #{id}
+          AND NOT <include refid="ACTIVE_PLAN"/>
     </update>
 
+    <!-- 결제일부터 7일 단위로 나눈 이번 주의 대여 건수. 하루 이틀 실행되지 않아도 다음 실행에서 맞춰짐 -->
     <update id="resetRentalCnt">
-        UPDATE User u, Plan p
-        SET u.rental_cnt = 0
-        WHERE u.paid_at IS NOT NULL
-          AND u.plan_id = p.id
-        AND MOD(DATEDIFF(NOW(), u.paid_at), 7) = 0
-        AND DATEDIFF(NOW(), u.paid_at) &lt; 28
+        UPDATE User u
+        SET u.rental_cnt = (
+            SELECT COUNT(*)
+            FROM Rental r
+            WHERE r.user_id = u.id
+              AND r.rented_at >= GREATEST(u.paid_at,
+                  DATE(u.paid_at) + INTERVAL 7 * FLOOR(DATEDIFF(NOW(), u.paid_at) / 7) DAY)
+        )
+        WHERE <include refid="ACTIVE_PLAN"/>
     </update>
 
     <update id="resetPlan">
@@ -152,7 +174,7 @@
             rental_cnt = 0,
             paid_at = NULL
         WHERE paid_at IS NOT NULL
-          AND DATEDIFF(NOW(), paid_at) = 28
+          AND DATEDIFF(NOW(), paid_at) >= 28
     </update>
 
 </mapper>

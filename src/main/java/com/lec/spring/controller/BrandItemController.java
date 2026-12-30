@@ -119,12 +119,6 @@ public class BrandItemController {
         Long brandId = principal.getBrand().getId();
         List<Item> itemList = itemService.findByBrandId(brandId);
 
-        for (Item item : itemList) {
-            List<ItemAttachment> attachments = itemAttachmentService.findByItemId(item.getId());
-            if (!attachments.isEmpty()) {
-                item.setAttachment(attachments.get(0));
-            }
-        }
 
         model.addAttribute("itemList", itemList);
         return "brand/list";

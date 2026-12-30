@@ -67,13 +67,13 @@
             <!-- 대여 버튼 영역 -->
             <div class="rental-action">
                 <a href="#" id="rentBtn"
-                   th:if="${item.isAvailable and accountStatus != 'INACTIVE'}"
+                   th:if="${item.isAvailable and item.isExist and accountStatus != 'INACTIVE'}"
                    th:attr="data-id=${item.id}, data-plan-status=${statusPlan}"
                    class="rental-btn">대여하기</a>
 
-                <button th:if="${!item.isAvailable}" class="rental-btn disabled" disabled>대여 불가</button>
+                <button th:if="${!item.isAvailable or !item.isExist}" class="rental-btn disabled" disabled>대여 불가</button>
 
-                <button th:if="${item.isAvailable and accountStatus == 'INACTIVE'}"
+                <button th:if="${item.isAvailable and item.isExist and accountStatus == 'INACTIVE'}"
                         class="rental-btn disabled" disabled>계정 정지됨</button>
             </div>
         </div>

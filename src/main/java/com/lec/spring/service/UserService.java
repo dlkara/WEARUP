@@ -32,25 +32,16 @@ public interface UserService {
     // 로그인한 회원 본인의 정보 수정
     void updateUserInfo(Long userId, UserUpdateForm form);
 
-    void refundPoint(Long userId, Integer amount);
+    // 구독 시작과 결제 기록. 이미 구독 중이면 false
+    boolean subscribe(Long userId, Long planId);
 
-    void createPayment(Long userId);
-
-    void updateUserPlanId(Long id, Long planId);
+    boolean hasActivePlan(Long userId);
 
     void markAsDeleted(Long userId);
 
     void inactivateUser(Long userId);
 
-    // 주소 업데이트
-    void updateUserAddress(User user);
-
-    // 전화번호 업데이트
-    void updateUserPhoneNum(User user);
-
     String findUserStatus(Long userId);
-
-    void updateStatusPlan(Long userId, Long paidId);
 
     void updateRentalCnt();
 

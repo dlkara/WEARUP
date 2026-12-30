@@ -8,7 +8,7 @@
 	
 	<link rel="stylesheet" th:href="@{/css/common.css}">
 	<link rel="stylesheet" th:href="@{/css/login.css}">
-	<script th:src="@{/js/item-list.js}"></script>
+	<script th:src="@{/js/load-more.js}"></script>
 	
 	<title>WEARUP | 아이템</title>
 	
@@ -132,7 +132,7 @@
 		</div>
 		
 		<!-- 상품 목록 grid -->
-		<div class="item-grid">
+		<div class="item-grid" data-page-rows>
 			<div th:each="item : ${items}" class="item-card">
 				<a th:href="@{'/item/detail/' + ${item.id}}" style="text-decoration: none; color: inherit;">
 					<img th:if="${item.attachment != null}"
@@ -148,6 +148,9 @@
 					</div>
 				</a>
 			</div>
+		</div>
+		<div class="load-more" th:if="${nextPage != null}">
+			<a data-next-page th:href="${category == null} ? @{/item/list(page=${nextPage})} : @{/item/category/{c}(c=${category},page=${nextPage})}">더 보기</a>
 		</div>
 	</div>
 </body>

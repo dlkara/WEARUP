@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.lec.spring.repository.RefundRepository">
+
+    <sql id="SELECT_BASE">
+        SELECT r.id, r.user_id, u.username, r.amount, r.bank_name, r.holder, r.account_number,
+               r.status, r.requested_at, r.processed_at
+        FROM RefundRequest r
+                 JOIN User u ON r.user_id = u.id
+    </sql>
+
+    <insert id="save" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
+        INSERT INTO RefundRequest (user_id, amount, bank_name, holder, account_number)
+        VALUES (#{userId}, #{amount}, #{bankName}, #{holder}, #{accountNumber})
+    </insert>
+
+    <select id="findById" resultType="com.lec.spring.domain.RefundRequest">
+        <include refid="SELECT_BASE"/>
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="findByUserId" resultType="com.lec.spring.domain.RefundRequest">
+        <include refid="SELECT_BASE"/>
+        WHERE r.user_id = #{userId}
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="findRecent" resultType="com.lec.spring.domain.RefundRequest">
+        <include refid="SELECT_BASE"/>
+        ORDER BY r.status = 'REQUESTED' DESC, IF(r.status = 'REQUESTED', r.id, -r.id)
+        LIMIT 200
+    </select>
+
+    <!-- 처리가 끝나면 계좌번호는 마지막 4자리만 남김 -->
+    <update id="process">
+        UPDATE RefundRequest
+        SET status = #{status},
+            processed_at = NOW(),
+            account_number = LPAD(RIGHT(account_number, 4), CHAR_LENGTH(account_number), '*')
+        WHERE id = #{id}
+          AND status = 'REQUESTED'
+    </update>
+</mapper>

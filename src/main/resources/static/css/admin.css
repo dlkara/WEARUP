@@ -428,3 +428,8 @@
         overflow-x: auto;
     }
 }
+
+.refund-actions form {
+    display: inline-block;
+    margin: 2px;
+}

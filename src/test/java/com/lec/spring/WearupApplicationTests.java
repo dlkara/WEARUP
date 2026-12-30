@@ -2,28 +2,29 @@ package com.lec.spring;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.oauth2.client.InMemoryOAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.util.List;
 
 @SpringBootTest
 class WearupApplicationTests {
-    
-    @TestConfiguration
-    static class OAuth2TestConfig {
-        // OAuth2 client repository dummy bean
-        @Bean
-        public ClientRegistrationRepository clientRegistrationRepository() {
-            return new InMemoryClientRegistrationRepository();
-        }
-        
-        // OAuth2 authentication client storage dummy bean
-        @Bean
-        public OAuth2AuthorizedClientService authorizedClientService(ClientRegistrationRepository registrations) {
-            return new InMemoryOAuth2AuthorizedClientService(registrations);
+
+    // - 환경 변수와 DB 없이도 실행되도록 시작에 필요한 값만 채움
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> "jdbc:mysql://localhost:3306/unused");
+        registry.add("spring.datasource.username", () -> "test");
+        registry.add("spring.datasource.password", () -> "test");
+        for (String provider : List.of("naver", "kakao")) {
+            String prefix = "spring.security.oauth2.client.registration." + provider + ".";
+            registry.add(prefix + "client-id", () -> "test");
+            registry.add(prefix + "client-secret", () -> "test");
+            registry.add(prefix + "client-authentication-method", () -> "client_secret_post");
+            registry.add(prefix + "authorization-grant-type", () -> "authorization_code");
+            registry.add(prefix + "redirect-uri", () -> "http://localhost/login/oauth2/code/" + provider);
+            registry.add(prefix + "scope", () -> "name");
+            registry.add(prefix + "client-name", () -> provider);
         }
     }
 
