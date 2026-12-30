@@ -80,6 +80,16 @@ class PlatformDatabaseTest {
     }
     private <T> T one(String sql, Class<T> type) { return db.queryForObject(sql, type); }
 
+    // ---- 첫 화면
+
+    @Test void firstPageIsLoginUntilSignedIn() throws Exception {
+        mvc.perform(get("/")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/post/list")).andExpect(status().isOk());
+        for (String username : List.of("alice", "brand1", "admin")) {
+            mvc.perform(get("/").session(login(username, "pw"))).andExpect(redirectedUrl("/post/list"));
+        }
+    }
+
     // ---- H4
 
     @Test void everyChangingEndpointRejectsRequestsWithoutToken() throws Exception {
