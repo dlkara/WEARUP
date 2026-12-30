@@ -1,5 +1,7 @@
 package com.lec.spring.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import com.lec.spring.domain.PageResult;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.Item;
 import com.lec.spring.domain.ItemAttachment;
@@ -31,38 +33,21 @@ public class ItemController {
 
     // 전체 상품 목록 조회
     @GetMapping("/list")
-    public String list(Model model) {
-
-        // 전체 상품 리스트 조회
-        List<Item> items = itemService.list();
-
-        // 각 상품에 첫 번째 첨부파일을 설정
-        for (Item item : items) {
-            List<ItemAttachment> attachments = itemAttachmentService.findByItemId(item.getId());
-            if (!attachments.isEmpty()) {
-                item.setAttachment(attachments.get(0));
-            }
-        }
-
-        model.addAttribute("items", items);
-        return "item/list";
+    public String list(@RequestParam(defaultValue = "1") int page, Model model) {
+        return showList(null, page, model);
     }
 
-    // 카데고리 별 상품 목록 조회
+    // 카테고리 별 상품 목록 조회
     @GetMapping("/category/{category}")
-    public String listByCategory(@PathVariable String category, Model model) {
-        List<Item> items = itemService.findByCategory(category);
+    public String listByCategory(@PathVariable String category, @RequestParam(defaultValue = "1") int page, Model model) {
+        return showList(category, page, model);
+    }
 
-        // 첨부파일 설정
-        for (Item item : items) {
-            List<ItemAttachment> attachments = itemAttachmentService.findByItemId(item.getId());
-            if (!attachments.isEmpty()) {
-                item.setAttachment(attachments.get(0));
-            }
-        }
-
-        model.addAttribute("items", items);
+    private String showList(String category, int page, Model model) {
+        PageResult<Item> items = itemService.list(category, page);
+        model.addAttribute("items", items.rows());
         model.addAttribute("category", category);
+        model.addAttribute("nextPage", items.hasNext() ? items.page() + 1 : null);
         return "item/list";
     }
 

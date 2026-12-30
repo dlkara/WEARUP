@@ -171,12 +171,12 @@
 				<div class="post-item" th:each="post : ${myPosts}">
 					<a th:href="@{/post/detail/{id}(id=${post.id})}">
 						<!-- 첨부파일이 하나라도 있으면 -->
-						<img th:if="${!#lists.isEmpty(post.fileList)}"
-							 th:src="@{'/upload/post/' + ${post.fileList[0].filename}}"
-							 th:alt="${post.fileList[0].sourcename}"
+						<img th:if="${post.thumbnail != null}"
+							 th:src="@{'/upload/post/' + ${post.thumbnail}}"
+							 alt="게시물 이미지"
 							 class="post-img"/>
 						<!-- 첨부파일이 없으면 대체 텍스트 -->
-						<div th:if="${#lists.isEmpty(post.fileList)}"
+						<div th:if="${post.thumbnail == null}"
 							 class="no-image">
 							이미지 없음
 						</div>

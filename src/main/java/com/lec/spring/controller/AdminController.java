@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.service.RefundService;
 import com.lec.spring.domain.SalesByMonth;
 import com.lec.spring.domain.SalesByPlan;
 import com.lec.spring.service.AdminSalesService;
@@ -18,7 +19,10 @@ public class AdminController {
 	private final AdminSalesService adminSalesService;
 	private final AdminUsersService adminUsersService;
 	
-	public AdminController(AdminSalesService adminSalesService, AdminUsersService adminUsersService) {
+	private final RefundService refundService;
+
+	public AdminController(AdminSalesService adminSalesService, AdminUsersService adminUsersService, RefundService refundService) {
+		this.refundService = refundService;
 		this.adminSalesService = adminSalesService;
 		this.adminUsersService = adminUsersService;
 	}
@@ -118,4 +122,25 @@ public class AdminController {
 		adminUsersService.releaseSuspension(userId);
 	}
 	
+
+	// 3. 환급 관리
+	@GetMapping("/refunds")
+	public String refunds(Model model) {
+		model.addAttribute("refunds", refundService.findRecent());
+		return "admin/refunds";
+	}
+
+	// 3-1) 지급 완료 처리
+	@PostMapping("/refunds/{id}/complete")
+	public String completeRefund(@PathVariable Long id) {
+		refundService.complete(id);
+		return "redirect:/admin/refunds";
+	}
+
+	// 3-2) 반려하고 포인트 반환
+	@PostMapping("/refunds/{id}/reject")
+	public String rejectRefund(@PathVariable Long id) {
+		refundService.reject(id);
+		return "redirect:/admin/refunds";
+	}
 }

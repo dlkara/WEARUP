@@ -18,16 +18,20 @@ public interface UserRepository {
     // 포인트 차감
     int refundPoint(@Param("id") Long id, @Param("amount") Integer amount);
 
-    int updateUserPlanId(@Param("id") Long userId, @Param("planId") Long planId);
 
-    int updatePaidAt(Long id);
 
     //글 작성 시 포인트 지급
     // 포인트 증가
     int addPoint(@Param("id") Long id, @Param("amount") Integer amount);
 
-    //빌린 횟수 증가 메서드
-    int increaseRentalCount(Long userId);
+    // 구독 중이고 남은 횟수가 있을 때만 대여 횟수 증가
+    int useRental(Long userId);
+
+    // 같은 회원의 요청을 차례로 처리하기 위한 잠금. 트랜잭션에서 가장 먼저 호출
+    Long lockById(Long id);
+
+    // 글을 삭제하면 지급한 포인트 회수
+    int takePoint(@Param("id") Long id, @Param("amount") int amount);
 
     int updateStatusToDeleted(Long userId);
 
@@ -39,12 +43,15 @@ public interface UserRepository {
     // 주소 업데이트
     void updateUserAddress(User user);
 
-    void updateStatusPlan(@Param("id") Long id, @Param("planId") Long planId);
+    // 구독 시작. 이미 구독 중이면 0
+    int startPlan(@Param("id") Long id, @Param("planId") Long planId);
+
+    boolean hasActivePlan(Long id);
 
     // 연락처 업데이트
     void updateUserPhoneNum(User user);
 
-    // 7일마다 rental_cnt 업데이트
+    // 이번 주에 대여한 횟수로 rental_cnt 업데이트
     void resetRentalCnt();
 
     // 28일 이후 plan 업데이트

@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.domain.PageResult;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.Post;
 import com.lec.spring.domain.PostAttachment;
@@ -62,9 +63,10 @@ public class PostController {
 
 
 	@RequestMapping("/list")
-	public void list(Model model) {
-		List<Post> posts = postService.list();
-		model.addAttribute("posts", posts);
+	public void list(@RequestParam(defaultValue = "1") int page, Model model) {
+		PageResult<Post> posts = postService.list(page);
+		model.addAttribute("posts", posts.rows());
+		model.addAttribute("nextPage", posts.hasNext() ? posts.page() + 1 : null);
 	}
 	
 	
@@ -134,7 +136,9 @@ public class PostController {
 	
 	
 	@RequestMapping("/detail/{id}")
-	public String detail(@PathVariable Long id, Model model) {
+	public String detail(@PathVariable Long id, Model model, @AuthenticationPrincipal PrincipalUserDetails principal) {
+		// - 비로그인과 브랜드 계정은 null
+		model.addAttribute("loginUserId", principal == null ? null : principal.getUser().getId());
 		Post post = postService.detail(id);
 		model.addAttribute("writerId", post.getUser().getId());
 		model.addAttribute("writerUsername", post.getUser().getUsername());

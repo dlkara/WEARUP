@@ -7,7 +7,7 @@
 </script>
 
 <script th:nonce="${cspNonce}" th:if="${result > 0}" th:inline="javascript">
-  alert("등록 성공");
+  alert([[${post.rewardPoint > 0 ? '등록 성공! ' + post.rewardPoint + 'P가 적립되었습니다.' : '등록 성공'}]]);
   location.href= "/post/detail/[[${post.id}]]";
 </script>
 

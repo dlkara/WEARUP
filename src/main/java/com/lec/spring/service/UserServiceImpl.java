@@ -145,35 +145,24 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void refundPoint(Long id, Integer amount) {
-        User user = userRepository.findById(id);
-        if (user.getPoint() < amount) throw new IllegalArgumentException("잔여 포인트 부족");
-//        userRepository.refundPoint(id, amount);
-        int result = userRepository.refundPoint(id, amount);
+    public boolean subscribe(Long userId, Long planId) {
+        Plan plan = planId == null ? null : planRepository.findByPlanId(planId);
+        if (plan == null) throw new IllegalArgumentException("구독 등급을 선택해 주세요.");
+        // - 결제 버튼을 두 번 눌러도 한 번만 결제되도록 구독 시작에 성공했을 때만 기록
+        if (userRepository.startPlan(userId, planId) == 0) return false;
 
-    }
-
-    @Override
-    @Transactional
-    public void createPayment(Long userId) {
-        User user = userRepository.findById(userId);
-        Plan plan = planRepository.findByPlanId(user.getPlanId());
-        if (plan == null) throw new IllegalStateException("유효한 플랜이 없습니다.");
-
-        // Payment 테이블에 기록
-        Payment payment = Payment.builder()
+        paymentRepository.save(Payment.builder()
                 .userId(userId)
                 .planId(plan.getId())
                 .price(plan.getPrice())
-                .build();
-        paymentRepository.save(payment);
-
-        userRepository.updatePaidAt(userId);
+                .build());
+        MutationLog.success("SUBSCRIBE", "USER", userId, userId);
+        return true;
     }
 
     @Override
-    public void updateUserPlanId(Long id, Long planId) {
-        userRepository.updateUserPlanId(id, planId);
+    public boolean hasActivePlan(Long userId) {
+        return userRepository.hasActivePlan(userId);
     }
 
     @Override
@@ -191,23 +180,6 @@ public class UserServiceImpl implements UserService {
     @Override
     public String findUserStatus(Long userId) {
         return userRepository.findStatusAccountById(userId);
-    }
-
-    @Override
-    public void updateUserAddress(User user) {
-        userRepository.updateUserAddress(user);
-    }
-
-    @Override
-    public void updateUserPhoneNum(User user) {
-        userRepository.updateUserPhoneNum(user);
-    }
-
-    @Override
-    @Transactional
-    public void updateStatusPlan(Long userId, Long paidId) {
-        userRepository.updateStatusPlan(userId, paidId);
-        userRepository.updatePaidAt(userId);
     }
 
     @Override

@@ -15,13 +15,14 @@
 
 <main class="payment-container">
     <h2 class="section-title">구독 등급 선택</h2>
+    <p th:if="${error}" th:text="${error}" class="error-message">구독 등급을 선택해 주세요.</p>
 
     <div class="plans-container">
         <div class="plan-cards">
             <div class="plan-card" id="silver-plan" data-plan-id="1">
                 <div class="plan-header">
                     <h3 class="plan-title">Silver</h3>
-                    <p class="plan-price">50,000원<span class="price-period">/월</span></p>
+                    <p class="plan-price">50,000원<span class="price-period">/28일</span></p>
                 </div>
                 <div class="plan-features">
                     <ul>
@@ -34,7 +35,7 @@
             <div class="plan-card" id="gold-plan" data-plan-id="2">
                 <div class="plan-header">
                     <h3 class="plan-title">Gold</h3>
-                    <p class="plan-price">70,000원<span class="price-period">/월</span></p>
+                    <p class="plan-price">70,000원<span class="price-period">/28일</span></p>
                 </div>
                 <div class="plan-features">
                     <ul>
@@ -48,7 +49,7 @@
             <div class="plan-card" id="vip-plan" data-plan-id="3">
                 <div class="plan-header">
                     <h3 class="plan-title">VIP</h3>
-                    <p class="plan-price">100,000원<span class="price-period">/월</span></p>
+                    <p class="plan-price">100,000원<span class="price-period">/28일</span></p>
                 </div>
                 <div class="plan-features">
                     <ul>

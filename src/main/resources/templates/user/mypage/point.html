@@ -65,6 +65,13 @@
         <button type="submit" class="login-btn">환급 요청</button>
     </form>
 
+    <!-- 환급 신청 내역 -->
+    <div th:unless="${#lists.isEmpty(refunds)}" class="form-group">
+        <label>환급 신청 내역</label>
+        <p th:each="refund : ${refunds}" class="form-help"
+           th:text="${#temporals.format(refund.requestedAt, 'yyyy-MM-dd')} + ' · ' + ${#numbers.formatInteger(refund.amount, 1, 'COMMA')} + '원 · ' + ${refund.statusLabel}"></p>
+    </div>
+
     <div class="register-link">
         <p><a th:href="@{/user/mypage/detail}">마이페이지로 돌아가기</a></p>
     </div>

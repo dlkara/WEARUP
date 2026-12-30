@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.service.RefundService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,6 +39,7 @@ public class UserController {
 	private final UserUpdateValidator userUpdateValidator;
 	private final ResourceAccess resourceAccess;
 	private final PasswordEncoder passwordEncoder;
+	private final RefundService refundService;
 	
 	public UserController(
 			PlanRepository planRepository,
@@ -47,7 +49,8 @@ public class UserController {
 			UserService userService,
 			UserUpdateValidator userUpdateValidator,
 			ResourceAccess resourceAccess,
-			PasswordEncoder passwordEncoder
+			PasswordEncoder passwordEncoder,
+			RefundService refundService
 	) {
 		this.planRepository = planRepository;
 		this.paymentService = paymentService;
@@ -57,6 +60,7 @@ public class UserController {
 		this.userUpdateValidator = userUpdateValidator;
 		this.resourceAccess = resourceAccess;
 		this.passwordEncoder = passwordEncoder;
+		this.refundService = refundService;
 	}
 	
 	@GetMapping("/mypage/detail")
@@ -76,16 +80,7 @@ public class UserController {
 		}
 		
 		Plan plan = user.getPlan();
-		int totalCnt = 0;
-		// 총 대여 가능 횟수는 Plan type을 기준으로 계산
-		if (plan != null && plan.getType() != null) {
-			totalCnt = switch (plan.getType()) {
-				case "SILVER" -> 3;
-				case "GOLD" -> 5;
-				case "VIP" -> 10;
-				default -> 0;
-			};
-		}
+		int totalCnt = plan.getCount() == null ? 0 : plan.getCount();
 		
 		// Payment 정보 가져오기
 		Payment payment = paymentService.findLatestByUserId(user.getId());
@@ -109,7 +104,7 @@ public class UserController {
 		// 대여할 때마다 -1씩 카운트
 		model.addAttribute("totalCnt", totalCnt);
 		int usedCnt = user.getRentalCnt();
-		int remainingCnt = totalCnt - usedCnt;
+		int remainingCnt = Math.max(totalCnt - usedCnt, 0);
 		
 		model.addAttribute("usedCnt", usedCnt);
 		model.addAttribute("remainingCnt", remainingCnt);
@@ -169,9 +164,7 @@ public class UserController {
 	@GetMapping("/payment")
 	public String paymentForm(@AuthenticationPrincipal PrincipalUserDetails principalUserDetails,
 	                          RedirectAttributes redirectAttrs) {
-		User user = userService.findById(principalUserDetails.getUser().getId());
-		Payment payment = paymentService.findLatestByUserId(user.getId());
-		if (payment != null && payment.getPaidAt().plusDays(30).isAfter(LocalDateTime.now())) {
+		if (userService.hasActivePlan(principalUserDetails.getUser().getId())) {
 			redirectAttrs.addFlashAttribute("error", "구독 만료 후에만 변경 가능합니다.");
 			return "redirect:/user/mypage/detail";
 		}
@@ -181,26 +174,20 @@ public class UserController {
 	@PostMapping("/payment")
 	public String submitPayment(
 			@AuthenticationPrincipal PrincipalUserDetails principalUserDetails,
-			@RequestParam("planId") Long planId,
+			@RequestParam(required = false) Long planId,
 			HttpServletRequest request,
 			RedirectAttributes redirectAttrs
 	) {
 		Long id = principalUserDetails.getUser().getId();
 		
-		Payment payment = paymentService.findLatestByUserId(id);
-		if (payment != null
-				&& payment.getPaidAt().plusDays(30).isAfter(LocalDateTime.now())) {
-			redirectAttrs.addFlashAttribute("error", "구독 만료 후에만 변경 가능합니다.");
-			return "redirect:/user/mypage/detail";
+		try {
+			if (!userService.subscribe(id, planId)) {
+				redirectAttrs.addFlashAttribute("error", "구독 만료 후에만 변경 가능합니다.");
+			}
+		} catch (IllegalArgumentException e) {
+			redirectAttrs.addFlashAttribute("error", e.getMessage());
+			return "redirect:/user/payment";
 		}
-		// 1. planId만 따로 업데이트
-		userService.updateUserPlanId(id, planId);
-		
-		// 2. 결제 처리
-		userService.createPayment(id);
-		
-		// 3. status_plan 업데이트
-		userService.updateStatusPlan(id, planId);
 		
 		return "redirect:/user/mypage/detail";
 	}
@@ -214,6 +201,7 @@ public class UserController {
 		User user = userService.findById(principalUserDetails.getUser().getId());
 		model.addAttribute("user", user);
 		model.addAttribute("refundForm", new RefundForm());
+		model.addAttribute("refunds", refundService.findByUserId(user.getId()));
 	}
 	
 	@PostMapping("/mypage/point")
@@ -228,20 +216,13 @@ public class UserController {
 		model.addAttribute("user", user);
 		
 		if (bindingResult.hasErrors()) {
+			model.addAttribute("refunds", refundService.findByUserId(user.getId()));
 			return "user/mypage/point";
 		}
 		
-		Integer amount = refundForm.getAmount();
-		
-		if (user.getPoint() == null || user.getPoint() < amount) {
-			redirectAttributes.addFlashAttribute("error", "포인트가 부족합니다.");
-			return "redirect:/user/mypage/point";
-		}
-		
 		try {
-			userService.refundPoint(user.getId(), amount);
-			user.setPoint(user.getPoint() - amount);
-			redirectAttributes.addFlashAttribute("success", "환급 요청이 정상적으로 처리되었습니다.");
+			refundService.request(user.getId(), refundForm);
+			redirectAttributes.addFlashAttribute("success", "환급을 신청했습니다. 확인 후 입력한 계좌로 지급됩니다.");
 		} catch (IllegalArgumentException e) {
 			redirectAttributes.addFlashAttribute("error", e.getMessage());
 		}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" th:href="@{/css/common.css}">
+	<link rel="stylesheet" th:href="@{/css/admin.css}">
+	<title>WEARUP for Admin</title>
+</head>
+
+<body>
+<!-- 상단 메뉴 -->
+<th:block th:insert="~{common/header::header}"></th:block>
+
+<div class="admin-container">
+	<div class="content-header">
+		<h1 class="content-title">환급 관리</h1>
+	</div>
+
+	<div class="table-container">
+		<table class="data-table">
+			<thead>
+			<tr>
+				<th>신청일</th>
+				<th>사용자 계정명</th>
+				<th>금액</th>
+				<th>은행</th>
+				<th>예금주</th>
+				<th>계좌번호</th>
+				<th>처리</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="refund : ${refunds}">
+				<td th:text="${#temporals.format(refund.requestedAt, 'yyyy-MM-dd HH:mm')}"></td>
+				<td th:text="${refund.username}"></td>
+				<td th:text="${#numbers.formatInteger(refund.amount, 1, 'COMMA')} + '원'"></td>
+				<td th:text="${refund.bankName}"></td>
+				<td th:text="${refund.holder}"></td>
+				<td th:text="${refund.accountNumber}"></td>
+				<td th:if="${refund.status == 'REQUESTED'}" class="refund-actions">
+					<form th:action="@{/admin/refunds/{id}/complete(id=${refund.id})}" method="post"
+						  data-confirm="계좌로 지급했습니까? 완료하면 계좌번호가 가려집니다.">
+						<button type="submit" class="unban-btn">지급 완료</button>
+					</form>
+					<form th:action="@{/admin/refunds/{id}/reject(id=${refund.id})}" method="post"
+						  data-confirm="반려하고 포인트를 돌려줄까요?">
+						<button type="submit" class="unban-btn">반려</button>
+					</form>
+				</td>
+				<td th:unless="${refund.status == 'REQUESTED'}" th:text="${refund.statusLabel}"></td>
+			</tr>
+			<tr th:if="${#lists.isEmpty(refunds)}" class="no-data">
+				<td colspan="7">환급 신청이 없습니다</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+</body>
+</html>

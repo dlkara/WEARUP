@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS Item;
 DROP TABLE IF EXISTS Payment;
 DROP TABLE IF EXISTS Plan;
 DROP TABLE IF EXISTS Post;
+DROP TABLE IF EXISTS RefundRequest;
 DROP TABLE IF EXISTS Rental;
 DROP TABLE IF EXISTS User;
 
@@ -113,8 +114,23 @@ CREATE TABLE Post
     content    VARCHAR(1000) NOT NULL,
     items      VARCHAR(1000) NOT NULL,
     created_at DATETIME      NOT NULL DEFAULT now(),
+    reward_point INT         NOT NULL DEFAULT 0 COMMENT '이 글로 지급한 포인트. 삭제하면 회수',
     PRIMARY KEY (id)
 );
+
+CREATE TABLE RefundRequest
+(
+    id             INT                                        NOT NULL AUTO_INCREMENT,
+    user_id        INT                                        NOT NULL,
+    amount         INT                                        NOT NULL,
+    bank_name      VARCHAR(30)                                NOT NULL,
+    holder         VARCHAR(30)                                NOT NULL,
+    account_number VARCHAR(30)                                NOT NULL COMMENT '처리가 끝나면 마지막 4자리만 남김',
+    status         ENUM ('REQUESTED', 'COMPLETED', 'REJECTED') NOT NULL DEFAULT 'REQUESTED',
+    requested_at   DATETIME                                   NOT NULL DEFAULT now(),
+    processed_at   DATETIME                                   NULL,
+    PRIMARY KEY (id)
+) COMMENT '포인트 환급 신청';
 
 CREATE TABLE Rental
 (
@@ -230,6 +246,13 @@ ALTER TABLE Payment
 
 ALTER TABLE Post
     ADD CONSTRAINT FK_User_TO_Post
+        FOREIGN KEY (user_id)
+            REFERENCES User (id)
+            ON DELETE CASCADE
+;
+
+ALTER TABLE RefundRequest
+    ADD CONSTRAINT FK_User_TO_RefundRequest
         FOREIGN KEY (user_id)
             REFERENCES User (id)
             ON DELETE CASCADE

@@ -36,6 +36,10 @@
 				<p th:text="${rentalCntError}">대여 가능 횟수가 소진되었습니다.</p>
 			</div>
 			
+			<div th:if="${rentalError}" class="alert alert-error">
+				<p th:text="${rentalError}">이미 대여 중인 상품입니다.</p>
+			</div>
+
 			
 			<input type="hidden" th:field="*{id}"/>
 			<input type="hidden" th:field="*{username}"/>

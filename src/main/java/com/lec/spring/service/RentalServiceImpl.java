@@ -1,5 +1,7 @@
 package com.lec.spring.service;
 
+import com.lec.spring.domain.User;
+import com.lec.spring.domain.Item;
 import com.lec.spring.domain.Rental;
 import com.lec.spring.repository.RentalRepository;
 import com.lec.spring.repository.UserRepository;
@@ -56,9 +58,26 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     @Transactional
-    public void rentItem(Rental rental) {
-        rentalRepository.save(rental); // 대여 등록
-        userRepository.increaseRentalCount(rental.getUser().getId()); // ← rental_cnt 증가
+    public void rentItem(Long userId, Long itemId, User delivery) {
+        // - 먼저 조회하고 판단하면 동시 요청이 함께 통과하므로 UPDATE 결과 행 수로 판정
+        if (itemService.claim(itemId) == 0) {
+            throw new RentalRejectedException("이미 대여 중이거나 더 이상 대여할 수 없는 상품입니다.");
+        }
+        if (userRepository.useRental(userId) == 0) {
+            throw new RentalRejectedException("대여할 수 없습니다. 구독 기간과 남은 대여 횟수를 확인해 주세요.");
+        }
+
+        delivery.setId(userId);
+        userRepository.updateUserAddress(delivery);
+        userRepository.updateUserPhoneNum(delivery);
+
+        Rental rental = Rental.builder()
+                .user(User.builder().id(userId).build())
+                .item(Item.builder().id(itemId).build())
+                .status("RENTED")
+                .build();
+        rentalRepository.save(rental);
+        MutationLog.success("RENT", "RENTAL", rental.getId(), userId);
     }
 
     @Override

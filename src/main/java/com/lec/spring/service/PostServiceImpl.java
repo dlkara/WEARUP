@@ -1,5 +1,7 @@
 package com.lec.spring.service;
 
+import org.springframework.http.HttpStatus;
+import com.lec.spring.domain.PageResult;
 import com.lec.spring.domain.Comment;
 import com.lec.spring.domain.PostAttachment;
 import com.lec.spring.domain.Post;
@@ -33,6 +35,10 @@ public class PostServiceImpl implements PostService {
 	
 	@Value("${app.upload.path.post}")
 	private String uploadDir;
+
+	private static final int PAGE_SIZE = 15;
+	// - 그날 처음 쓴 글에만 지급. 글을 여러 개 올려 환급액을 모으지 못하게 함
+	private static final int REWARD_POINT = 500;
 	
 	private final PostRepository postRepository;
 	private final UserRepository userRepository;
@@ -57,49 +63,32 @@ public class PostServiceImpl implements PostService {
 	
 	// 전체 게시글 목록 가져오기
 	@Override
-	public List<Post> list() {
-		List<Post> posts = postRepository.findAll();
-		
-		for (Post post : posts) {
-			// postId 에 연결된 이미지 파일 전부 조회
-			List<PostAttachment> attachments = postAttachmentRepository.findByPostId(post.getId());
-			
-			if (attachments != null && !attachments.isEmpty()) {
-				// id 기준 오름차순으로 정렬
-				PostAttachment representative = attachments.stream()
-						.min(Comparator.comparing(PostAttachment::getPostId))
-						.orElse(null);
-				
-				// id가 가장 작은 파일만 남기기
-				post.setFileList(Collections.singletonList(representative));
-			}
-			
-			// postId 에 연결된 댓글 전부 조회
-			List<Comment> comments = commentRepository.findByPost(post.getId());
-			post.setCommentList(comments);
-			
-			// 본문 HTML 태그 제거 후 표시
-			String plain = Jsoup.parse(post.getContent()).text();
-			post.setContent(plain);
-		}
-		
-		return posts;
+	public PageResult<Post> list(int page) {
+		return PageResult.of(page, PAGE_SIZE, postRepository::findPage)
+				.map(post -> {
+					// 본문 HTML 태그 제거 후 표시
+					post.setContent(Jsoup.parse(post.getContent()).text());
+					return post;
+				});
 	}
 	
 	// 게시글 작성
 	@Override
+	@Transactional
 	public int write(Post post, Map<String, MultipartFile> files) {
 		// 현재 로그인한 작성자 정보
 		User user = U.getLoggedUser();
+		// - 동시에 여러 글을 올려도 한 번만 지급되도록 회원별로 차례로 처리
+		userRepository.lockById(user.getId());
 		
 		// 위 정보는 session 의 정보이고, 디시 DB 에서 읽어온다.
 		user = userRepository.findById(user.getId());
 		post.setUser(user);  // 글 작성자 세팅.
 		
 		post.setContent(HtmlSanitizer.clean(post.getContent()));
+		post.setRewardPoint(postRepository.countRewardedToday(user.getId()) == 0 ? REWARD_POINT : 0);
 		int cnt = postRepository.save(post);   // 글 먼저 저장 -> AI 된 PK값(id) 받아오기 가능
-		// ✅ 글 작성 완료 후 포인트 500 지급
-		userRepository.addPoint(user.getId(), 500);
+		if (post.getRewardPoint() > 0) userRepository.addPoint(user.getId(), post.getRewardPoint());
 		
 		// 첨부파일 추가
 		addFiles(files, post.getId());
@@ -147,6 +136,7 @@ public class PostServiceImpl implements PostService {
 	@Override
 	public Post detail(Long id) {
 		Post post = postRepository.findById(id);
+		if (post == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
 		
 		if (post != null) {
 			// - 정화하기 전에 저장된 글도 안전하게 표시
@@ -204,29 +194,16 @@ public class PostServiceImpl implements PostService {
 		postAttachmentService.deleteByPostId(id);
 		// 게시글 레코드 삭제
 		int result = postRepository.delete(stored);
+		// - 삭제한 글로 받은 포인트 회수
+		if (result > 0 && stored.getRewardPoint() > 0) {
+			userRepository.takePoint(stored.getUser().getId(), stored.getRewardPoint());
+		}
 		if (result > 0) MutationLog.success("DELETE", "POST", id, stored.getUser().getId());
 		return result;
 	}
 
 	@Override
 	public List<Post> findByUserId(Long userId) {
-		List<Post> posts =  postRepository.findByUserId(userId);
-		
-		for (Post post : posts) {
-			// 1. 특정 게시물의 모든 첨부파일 조회
-			List<PostAttachment> attachments = postAttachmentRepository.findByPostId(post.getId());
-			
-			if (attachments != null && !attachments.isEmpty()) {
-				// 2. id 가 가장 작은 대표 이미지 선정
-				PostAttachment representative = attachments.stream()
-						.min(Comparator.comparing(PostAttachment::getId))
-						.orElse(attachments.get(0));
-				
-				// fileList 에 세팅
-				post.setFileList(Collections.singletonList(representative));
-			}
-		}
-		
-		return posts;
+		return postRepository.findByUserId(userId);
 	}
 }
