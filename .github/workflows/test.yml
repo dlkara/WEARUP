@@ -40,5 +40,5 @@ jobs:
       - name: Test
         run: |
           args=()
-          for file in verification/phase-*/verification.gradle; do args+=(--init-script "$file"); done
+          for file in verification/*/verification.gradle; do args+=(--init-script "$file"); done
           bash gradlew "${args[@]}" test

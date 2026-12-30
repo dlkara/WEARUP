@@ -1,3 +1,5 @@
+-- 접속 도구의 기본 문자셋과 관계없이 한글 주석을 그대로 저장
+SET NAMES utf8mb4;
 SET SESSION FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS Attachment;
 DROP TABLE IF EXISTS BrandAttachment;

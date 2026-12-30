@@ -1,0 +1,7 @@
+// - 서비스 기본 빌드에는 연결하지 않고 검증 명령에서만 테스트 소스 추가
+gradle.projectsEvaluated {
+    def serviceProject = gradle.rootProject
+    serviceProject.sourceSets.test.java.srcDir(
+        serviceProject.file('verification/local-docker/src/test/java')
+    )
+}

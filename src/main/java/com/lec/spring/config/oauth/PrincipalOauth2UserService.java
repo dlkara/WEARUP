@@ -10,6 +10,7 @@ import com.lec.spring.security.UsernamePolicy;
 import com.lec.spring.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -23,8 +24,10 @@ import java.util.Map;
  * OAuth2UserService<OAuth2UserRequest, OAuth2User>(I)
  * └─ DefaultOAuth2UserService
  */
+// - 소셜 로그인을 끄면 공급자 키도 요구하지 않음
 @Slf4j
 @Service
+@ConditionalOnProperty(name = "app.oauth2.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class PrincipalOauth2UserService extends DefaultOAuth2UserService {
 
