@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class PrincipalBrandDetails implements UserDetails {
+public class PrincipalBrandDetails implements UserDetails, RejectableAccount {
 
     private final Brand brand;
     private final BrandService brandService;
@@ -22,6 +22,14 @@ public class PrincipalBrandDetails implements UserDetails {
     
     public Brand getBrand() {
         return brand;
+    }
+
+    @Override
+    public String getRejectReason() {
+        if (!Boolean.TRUE.equals(brand.getIsActived())) return "탈퇴한 브랜드 계정입니다.";
+        if ("REJECTED".equals(brand.getApproval())) return "가입이 반려된 브랜드 계정입니다.";
+        // - 관리자가 승인하기 전에는 로그인할 수 없으므로 상품도 올릴 수 없음
+        return "APPROVED".equals(brand.getApproval()) ? null : "관리자 승인을 기다리는 브랜드 계정입니다.";
     }
 
     @Override

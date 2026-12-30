@@ -63,6 +63,7 @@ class OwnershipHttpTest {
         }
     }
     @Autowired MockMvc mvc;
+    @MockitoBean com.lec.spring.config.PrincipalService principalService;
     @MockitoBean PostService postService;
     @MockitoBean ItemService itemService;
     @MockitoBean UserService userService;

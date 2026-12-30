@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
@@ -27,16 +26,9 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
 		// 기본 에러 메시지
 		String errorMsg = "아이디나 비밀번호가 틀렸습니다.";
 		
-		// 직접 DisabledException 이거나, 내부에 감싸인 경우 모두 잡아낸다
-		Throwable cause = exception;
-		if (exception instanceof DisabledException
-				|| (exception instanceof InternalAuthenticationServiceException
-				&& exception.getCause() instanceof DisabledException)) {
-			// 메시지는 loadUserByUsername()에서 던진 메시지를 그대로 사용
-			DisabledException de = exception instanceof DisabledException
-					? (DisabledException) exception
-					: (DisabledException) exception.getCause();
-			errorMsg = de.getMessage();
+		// - 비밀번호가 맞을 때만 발생하므로 계정 상태를 그대로 안내
+		if (exception instanceof DisabledException) {
+			errorMsg = exception.getMessage();
 		} else if (exception instanceof LockedException) {
 			errorMsg = "로그인 시도가 너무 많습니다. 10분 뒤에 다시 시도해주세요.";
 		} else if (exception instanceof OAuth2AuthenticationException oauth) {
