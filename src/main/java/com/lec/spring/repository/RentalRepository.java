@@ -2,6 +2,7 @@ package com.lec.spring.repository;
 
 import com.lec.spring.domain.Rental;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -28,6 +29,9 @@ public interface RentalRepository {
 
     // 탈퇴시 대여중 있는지 검사할때 필요
     int countActiveRentalsByUserId(Long userId);
+
+    // 특정 브랜드의 상품을 해당 회원이 연체 중인 건수
+    int countOverdueByBrandIdAndUserId(@Param("brandId") Long brandId, @Param("userId") Long userId);
 
     // 배송완료 처리
     int updateDelivered(Long rentalId);

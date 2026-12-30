@@ -29,10 +29,9 @@ public class CommentController {
 	@PostMapping("/write")
 	public QryResult write(
 			@RequestParam("post_id") Long postId,
-			@RequestParam("user_id") Long userId,
 			@RequestParam("content") String content
 	) {
-		return commentService.write(postId, userId, content);
+		return commentService.write(postId, content);
 	}
 	
 	// 특정 글의 댓글 삭제

@@ -1,9 +1,11 @@
 package com.lec.spring.service;
 
+import com.lec.spring.domain.PageResult;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import com.lec.spring.domain.Item;
 import com.lec.spring.repository.ItemRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -12,6 +14,8 @@ import java.util.Map;
 @Service
 public class ItemServiceImpl implements ItemService {
 
+    private static final int PAGE_SIZE = 9;   // 3개씩 3줄
+
     private final ItemRepository itemRepository;
 
     public ItemServiceImpl(ItemRepository itemRepository) {
@@ -19,11 +23,8 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public List<Item> list() { return itemRepository.findAll(); }
-
-    @Override
-    public List<Item> findByCategory(String category) {
-        return itemRepository.findByCategory(category);
+    public PageResult<Item> list(String category, int page) {
+        return PageResult.of(page, PAGE_SIZE, (limit, offset) -> itemRepository.findPage(category, limit, offset));
     }
 
     @Override
@@ -41,6 +42,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public Item detail(Long id) {
         Item item = itemRepository.findById(id);
+        if (item == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
         return item;
     }
 
@@ -50,9 +52,8 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    @Transactional
-    public int markAsUnavailable(Long id) {
-        return itemRepository.markAsUnavailable(id);
+    public int claim(Long id) {
+        return itemRepository.claim(id);
     }
 
     @Override

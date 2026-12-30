@@ -1,7 +1,7 @@
 package com.lec.spring.domain;
 
-import java.util.Arrays;
-import java.util.List;
+import com.lec.spring.service.FileStorageService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Component;
@@ -11,16 +11,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class PostAttachmentValidator implements Validator {
 	
-	// - 요청 MIME 허용 목록이며 실제 이미지 내용 검증은 아님
-	private static final List<String> IMAGE_MIME_TYPES = Arrays.asList(
-			"image/jpeg", "image/png", "image/gif", "image/bmp", "image/webp"
-	);
-	
-	// 전체 첨부파일 최대 총합 (1000MB)
-	private static final long MAX_TOTAL_BYTES = 1000L * 1024 * 1024; // 1000MB
-	
+	private final FileStorageService fileStorageService;
 	
 	@Override
 	public boolean supports(Class<?> clazz) {
@@ -31,10 +25,10 @@ public class PostAttachmentValidator implements Validator {
 	public void validate(Object target, Errors errors) {
 		MultipartFile file = (MultipartFile) target;
 
-		String type = file.getContentType();
-		if (!IMAGE_MIME_TYPES.contains(type)) {
-			log.warn("event=POST_IMAGE_REJECTED reasonCode=IMAGE_MIME_UNSUPPORTED sizeBytes={}", file.getSize());
-			errors.rejectValue("fileList", "이미지 파일만 업로드 가능합니다");
+		// - 요청 MIME이 아니라 실제 파일 내용으로 확인
+		if (!fileStorageService.isImage(file)) {
+			log.warn("event=POST_IMAGE_REJECTED reasonCode=IMAGE_UNSUPPORTED sizeBytes={}", file.getSize());
+			errors.rejectValue("fileList", FileStorageService.REJECT_MESSAGE);
 		}
 	}
 	

@@ -1,6 +1,7 @@
 package com.lec.spring.domain;
 
-import com.lec.spring.service.UserService;
+import com.lec.spring.security.PasswordPolicy;
+import com.lec.spring.security.UsernamePolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
@@ -9,11 +10,11 @@ import org.springframework.validation.Validator;
 @Component
 public class UserValidator implements Validator {
 
-    private final UserService userService;
+    private final UsernamePolicy usernamePolicy;
 
     @Autowired
-    public UserValidator(UserService userService) {
-        this.userService = userService;
+    public UserValidator(UsernamePolicy usernamePolicy) {
+        this.usernamePolicy = usernamePolicy;
     }
 
     @Override
@@ -25,11 +26,10 @@ public class UserValidator implements Validator {
     public void validate(Object target, Errors errors) {
         User user = (User) target;
 
-        // 아이디 필수 + 중복 체크
-        if (user.getUsername() == null || user.getUsername().trim().isEmpty()) {
-            errors.rejectValue("username", null, "아이디는 필수입니다.");
-        } else if (userService.isExist(user.getUsername())) {
-            errors.rejectValue("username", null, "이미 존재하는 아이디입니다.");
+        // 아이디 필수 + 회원·브랜드 전체 중복 체크 + 소셜 전용 접두사 금지
+        String usernameError = usernamePolicy.rejectReason(user.getUsername());
+        if (usernameError != null) {
+            errors.rejectValue("username", null, usernameError);
         }
 
         // 이름
@@ -38,14 +38,15 @@ public class UserValidator implements Validator {
         }
         
         // 비밀번호
-        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-            errors.rejectValue("password", null, "비밀번호는 필수입니다.");
+        String passwordError = PasswordPolicy.rejectReason(user.getPassword());
+        if (passwordError != null) {
+            errors.rejectValue("password", null, passwordError);
         }
 
         // 비밀번호 확인
         if (user.getRePassword() == null || user.getRePassword().trim().isEmpty()) {
             errors.rejectValue("rePassword", null, "비밀번호 확인은 필수입니다.");
-        } else if (!user.getPassword().equals(user.getRePassword())) {
+        } else if (!user.getRePassword().equals(user.getPassword())) {
             errors.rejectValue("rePassword", null, "비밀번호가 일치하지 않습니다.");
         }
         

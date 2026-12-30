@@ -1,39 +1,29 @@
 # 로컬 Docker 구성 검증
 
-## 실행
+## 자동 테스트
 
-JDK 17 환경에서 저장소 루트 기준으로 실행한다.
+다른 단계와 함께 실행한다. 환경 변수와 DB 준비는 `verification/phase-1/README.md`와 같고, GitHub Actions에서도 같은 테스트를 실행한다.
 
 ```bash
-SPRING_CONFIG_LOCATION=classpath:/application.properties \
-bash gradlew -I verification/local-docker/verification.gradle bootJar test \
-  --tests 'com.lec.spring.security.*' --tests 'com.lec.spring.local.*'
+args=(); for file in verification/*/verification.gradle; do args+=(--init-script "$file"); done
+bash gradlew "${args[@]}" test
 ```
 
-- 서비스 JAR은 `src/main`으로 빌드하며, 추가 검증은 선택한 init script에서만 연결한다.
-- 기존 `build.gradle`과 `src/test`는 변경하지 않는다.
-- 로컬 검증은 임시 업로드 폴더를 사용하고 완료 후 삭제한다.
+결과(MySQL 8.0, JDK 17): 107개 모두 통과. 이 중 3개가 로컬 프로필 검사로, OAuth 키 없이 시작되는지, 소셜 로그인 버튼이 숨겨지는지, 업로드 폴더가 만들어지고 조회되는지 확인한다.
 
-## 확인 결과
+## 컨테이너에서 확인한 동작
 
-| 검사 | 결과 |
+Docker Engine 29.10, MySQL 8.4에서 `docs/local-docker.md`의 순서대로 실행했다.
+
+| 동작 | 결과 |
 |---|---|
-| Compose 설정 파싱·환경 변수 치환 | 통과, 실제 비밀번호 대신 검사 전용 값 사용 |
-| Java 17 `bootJar` | 통과 |
-| 로컬 프로필 시작·로그인 화면·업로드 경로 | 3개 통과 |
-| 기존 권한 HTTP 검사 | 10개 통과 |
-| 기존 소유권 서비스 검사 | 9개 통과 |
-| 기존 요청·변경 로그 검사 | 3개 통과 |
-| 테스트 클래스의 JAR 포함 여부 | 포함되지 않음 |
-| `git diff --check` | 통과 |
+| 이미지 빌드, 앱·DB 시작 | 둘 다 healthy, 앱은 일반 사용자(UID 10001)로 실행 |
+| 새 DB 초기화 | 스키마와 권한·요금제 기준 데이터 생성 |
+| 회원·브랜드 가입, 관리자 전환, 브랜드 승인 | 승인 전 로그인 거부, 승인 후 로그인 |
+| 게시글·상품·로고 이미지 등록 | 저장하고 화면에서 조회 |
+| `down` 후 `up` | DB와 업로드 파일 유지 |
 
-로컬 시작 검사는 실제 내장 HTTP 서버를 실행한다. OAuth 키 없이 시작하고, 일반 로그인 입력란이 렌더링되며 소셜 로그인 링크는 숨겨지는지 확인한다. 임시 업로드 폴더 생성과 해당 경로의 파일 HTTP 응답도 확인한다.
+## 확인하지 않은 범위
 
-## 아직 확인하지 않은 범위
-
-- 이 환경에는 Docker 데몬이 없어 이미지 빌드와 Compose 컨테이너 기동은 실행하지 못했다.
-- 테스트의 MySQL 주소는 사용하지 않는 포트로 지정한다. DB 접속·스키마 초기화·회원가입·로그인 인증·실제 이미지 처리·볼륨 보존을 검증한 결과가 아니다.
-- 기존 전체 `contextLoads` 검사는 이번 선택 실행 대상에 포함하지 않았다. 전체 테스트 통과로 해석하지 않는다.
-- Mockito 실행을 위해 이 환경에서만 사용한 임시 Java agent·JDK·실행 스크립트는 저장소에 포함하지 않는다.
-
-컨테이너 실행과 나중에 할 수동 확인은 [로컬 실행 안내](../../docs/local-docker.md)를 따른다.
+- 게시글·상품의 수정과 삭제는 컨테이너에서 따로 확인하지 않았다. 같은 코드를 자동 테스트로 확인한다.
+- IDE에서 앱을 실행하고 DB만 Docker로 띄우는 방식은 확인하지 않았다.

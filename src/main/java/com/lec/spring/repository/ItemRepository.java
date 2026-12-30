@@ -16,14 +16,11 @@ public interface ItemRepository {
     // 상품 상세 조회
     Item findById(Long id);
 
-    // 전체 상품 조회
-    List<Item> findAll();
+    // 상품 목록 한 페이지 조회. category가 null이면 전체
+    List<Item> findPage(@Param("category") String category, @Param("limit") int limit, @Param("offset") int offset);
 
-    // 카테고리 별 상품 조회
-    List<Item> findByCategory(String category);
-
-    // 상품 비활성 상태 설정
-    int markAsUnavailable(Long id);
+    // 대여 가능한 상품을 대여 중으로 변경
+    int claim(Long id);
 
     // 상품 정보 수정
     int update(Item item);

@@ -1,5 +1,6 @@
 package com.lec.spring.controller;
 
+import com.lec.spring.service.RentalRejectedException;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.*;
 import com.lec.spring.repository.PlanRepository;
@@ -141,28 +142,12 @@ public class OrderController {
 			return "order/detail";
 		}
 
-		Item item = itemService.detail(id);
-
-		// 주소 업데이트
-		User existing = userService.findById(loginUser.getId());
-		existing.setZipcode(user.getZipcode());
-		existing.setAddress(user.getAddress());
-		existing.setAddressDetail(user.getAddressDetail());
-		userService.updateUserAddress(existing);
-
-		// 연락처 업데이트
-		existing.setPhoneNum(user.getPhoneNum());
-		userService.updateUserPhoneNum(existing);
-
-		// Rental 생성
-		Rental rental = new Rental();
-		rental.setUser(existing);
-		rental.setItem(item);
-		rental.setStatus("RENTED");
-
-		// 저장 + available_count -1 처리
-		rentalService.rentItem(rental);
-		itemService.markAsUnavailable(item.getId());
+		try {
+			rentalService.rentItem(loginUser.getId(), id, user);
+		} catch (RentalRejectedException e) {
+			redirectAttributes.addFlashAttribute("rentalError", e.getMessage());
+			return "redirect:/order/detail/" + id;
+		}
 
 		return "redirect:/order/complete/" + id;
 	}

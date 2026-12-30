@@ -14,6 +14,9 @@ public interface CommentRepository {
 	// 댓글 작성 <-- Comment
 	int save(Comment comment);
 	
+	// 댓글 단건 조회 (작성자 확인용)
+	Comment findById(Long id);
+	
 	// 특정 댓글 (id) 삭제
 	int deleteById(Long id);
 

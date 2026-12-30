@@ -1,9 +1,6 @@
-// - 로컬 실행 검증과 기존 권한 테스트를 명시적으로 연결
+// - 서비스 기본 빌드에는 연결하지 않고 검증 명령에서만 테스트 소스 추가
 gradle.projectsEvaluated {
     def serviceProject = gradle.rootProject
-    serviceProject.sourceSets.test.java.srcDir(
-        serviceProject.file('verification/phase-a/src/test/java')
-    )
     serviceProject.sourceSets.test.java.srcDir(
         serviceProject.file('verification/local-docker/src/test/java')
     )

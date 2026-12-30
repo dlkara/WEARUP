@@ -1,3 +1,5 @@
+-- 접속 도구의 기본 문자셋과 관계없이 한글 주석을 그대로 저장
+SET NAMES utf8mb4;
 SET SESSION FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS Attachment;
 DROP TABLE IF EXISTS BrandAttachment;
@@ -9,6 +11,7 @@ DROP TABLE IF EXISTS Item;
 DROP TABLE IF EXISTS Payment;
 DROP TABLE IF EXISTS Plan;
 DROP TABLE IF EXISTS Post;
+DROP TABLE IF EXISTS RefundRequest;
 DROP TABLE IF EXISTS Rental;
 DROP TABLE IF EXISTS User;
 
@@ -59,6 +62,7 @@ CREATE TABLE Brand
     phone_num       VARCHAR(13)   NOT NULL,
     description     VARCHAR(1000) NULL,
     is_actived      BOOLEAN       NOT NULL DEFAULT TRUE,
+    approval        ENUM ('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING' COMMENT '가입 승인. 승인 전에는 로그인 불가',
     PRIMARY KEY (id)
 );
 
@@ -113,8 +117,20 @@ CREATE TABLE Post
     content    VARCHAR(1000) NOT NULL,
     items      VARCHAR(1000) NOT NULL,
     created_at DATETIME      NOT NULL DEFAULT now(),
+    reward_point INT         NOT NULL DEFAULT 0 COMMENT '이 글로 지급한 포인트. 삭제하면 회수',
     PRIMARY KEY (id)
 );
+
+CREATE TABLE RefundRequest
+(
+    id             INT                                        NOT NULL AUTO_INCREMENT,
+    user_id        INT                                        NOT NULL,
+    amount         INT                                        NOT NULL,
+    status         ENUM ('REQUESTED', 'COMPLETED', 'REJECTED') NOT NULL DEFAULT 'REQUESTED',
+    requested_at   DATETIME                                   NOT NULL DEFAULT now(),
+    processed_at   DATETIME                                   NULL,
+    PRIMARY KEY (id)
+) COMMENT '포인트 환급 신청 (데모, 실제 지급 없음)';
 
 CREATE TABLE Rental
 (
@@ -144,7 +160,7 @@ CREATE TABLE User
     address        VARCHAR(100)                           NULL,
     address_detail VARCHAR(100)                           NULL,
     provider       VARCHAR(100)                           NULL,
-    provider_id    VARCHAR(100)                           NULL,
+    provider_id    VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
     signed_at      DATETIME                               NOT NULL DEFAULT now(),
     paid_at        DATETIME                               NULL,
     status_plan    ENUM ('ACTIVE', 'INACTIVE')            NOT NULL DEFAULT 'INACTIVE',
@@ -176,6 +192,15 @@ ALTER TABLE ItemAttachment
 
 ALTER TABLE Brand
     ADD CONSTRAINT UQ_brand UNIQUE (name);
+
+ALTER TABLE Brand
+    ADD CONSTRAINT UQ_brand_username UNIQUE (username);
+
+ALTER TABLE User
+    ADD CONSTRAINT UQ_user_username UNIQUE (username);
+
+ALTER TABLE User
+    ADD CONSTRAINT UQ_user_social UNIQUE (provider, provider_id);
 
 ALTER TABLE Brand
     ADD CONSTRAINT FK_Brand_TO_Authority
@@ -221,6 +246,13 @@ ALTER TABLE Payment
 
 ALTER TABLE Post
     ADD CONSTRAINT FK_User_TO_Post
+        FOREIGN KEY (user_id)
+            REFERENCES User (id)
+            ON DELETE CASCADE
+;
+
+ALTER TABLE RefundRequest
+    ADD CONSTRAINT FK_User_TO_RefundRequest
         FOREIGN KEY (user_id)
             REFERENCES User (id)
             ON DELETE CASCADE

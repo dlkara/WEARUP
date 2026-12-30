@@ -25,5 +25,12 @@ public class Post {
 	private List<PostAttachment> fileList = new ArrayList<>();
 	
 	private List<Comment> commentList;
+
+	// 이 글로 지급한 포인트. 삭제하면 회수
+	private int rewardPoint;
+
+	// 목록 화면용 대표 이미지와 댓글 수
+	private String thumbnail;
+	private int commentCount;
 	
 }

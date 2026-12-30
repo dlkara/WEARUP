@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+    <script th:nonce="${cspNonce}" src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js" integrity="sha384-NXgwF8Kv9SSAr+jemKKcbvQsz+teULH/a5UNJvZc6kP47hZgl62M1vGnw6gHQhb1" crossorigin="anonymous"></script>
 
     <link rel="stylesheet" th:href="@{/css/common.css}">
     <link rel="stylesheet" th:href="@{/css/login.css}">
@@ -67,13 +67,13 @@
             <!-- 대여 버튼 영역 -->
             <div class="rental-action">
                 <a href="#" id="rentBtn"
-                   th:if="${item.isAvailable and accountStatus != 'INACTIVE'}"
+                   th:if="${item.isAvailable and item.isExist and accountStatus != 'INACTIVE'}"
                    th:attr="data-id=${item.id}, data-plan-status=${statusPlan}"
                    class="rental-btn">대여하기</a>
 
-                <button th:if="${!item.isAvailable}" class="rental-btn disabled" disabled>대여 불가</button>
+                <button th:if="${!item.isAvailable or !item.isExist}" class="rental-btn disabled" disabled>대여 불가</button>
 
-                <button th:if="${item.isAvailable and accountStatus == 'INACTIVE'}"
+                <button th:if="${item.isAvailable and item.isExist and accountStatus == 'INACTIVE'}"
                         class="rental-btn disabled" disabled>계정 정지됨</button>
             </div>
         </div>

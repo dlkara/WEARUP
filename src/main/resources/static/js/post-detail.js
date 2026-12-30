@@ -3,9 +3,7 @@ $(function () {
     // 글 [삭제] 버튼
     $("#btnDel").click(function () {
         const writerId = parseInt($("#user").val());
-        console.log("writer_id =", writerId);
         const loginId = parseInt(logged_id);
-        console.log("logged_id =", logged_id);
 
         if (writerId !== loginId) {
             alert("본인이 작성한 게시글만 삭제할 수 있습니다.")
@@ -41,19 +39,17 @@ $(function () {
         // 전달할 parameter 들 준비
         const data = {
             "post_id": id,
-            "user_id": logged_id,
             "content": content
         };
-
-        console.log(data);
 
         fetch("/comment/write", {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
+                ...csrfHeaders(),
             },
-            body: `post_id=${id}&user_id=${logged_id}&content=${encodeURIComponent(content)}`,
-        }).then(response => response.json())
+            body: `post_id=${id}&content=${encodeURIComponent(content)}`,
+        }).then(readJson)
             .then(data => {
                 if (data.status !== "OK") {
                     alert(data.status);
@@ -63,7 +59,7 @@ $(function () {
 
                 $("#input_comment").val('');
             })
-            .catch(err => console.error("fetch 실패:", err))
+            .catch(showFailure)
         ;
 
     });
@@ -104,41 +100,33 @@ function buildComment(result) {
         return;
     }
 
-    const out = [];
-
-    result.data.forEach(comment => {
-        let id = comment.id;
-        let content = comment.content.trim();
-        let regdate = comment.regdate;
-        let user_id = parseInt(comment.user.id);
+    // - 사용자가 입력한 값은 HTML로 해석되지 않도록 text()로만 출력
+    const rows = result.data.map(comment => {
+        const user_id = parseInt(comment.user.id);
         // 작성자 상태 확인
-        let isDeleted = comment.user.statusAccount === 'DELETED';
+        const isDeleted = comment.user.statusAccount === 'DELETED';
+        const username = isDeleted ? '탈퇴한 회원입니다' : comment.user.username;
+        const name = isDeleted ? '' : comment.user.name;
 
-        let username = isDeleted ? '탈퇴한 회원입니다' : comment.user.username;
-        let name = isDeleted ? '' : comment.user.name;
-
+        const $content = $("<td>").append($("<span>").text(comment.content.trim()));
 
         // 삭제 버튼 여부 : 작성자 본인인 경우만 삭제 버튼 보이게 하기.
         // logged_id가 존재하고, 댓글 작성자와 동일한 경우에만 삭제 버튼 표시
-        const delBtn = (logged_id && logged_id === user_id) ? `
-    <button class="comment-delete-btn" data-cmtdel-id="${id}" title="삭제">
-        <i class="fa-solid fa-trash-can"></i></button>` : '';
+        if (logged_id && logged_id === user_id) {
+            $content.append(" ", $('<button class="comment-delete-btn" title="삭제"><i class="fa-solid fa-trash-can"></i></button>')
+                .attr("data-cmtdel-id", comment.id));
+        }
 
-        const row = `
-        <tr>
-            <td><span><strong>${username}</strong><br><small class="text-secondary">(${name})</small></span></td>
-            <td>
-                <span>${content}</span>
-                ${delBtn}
-            </td>
-            <td><span><small class="text-secondary">${regdate}</small></span></td>
-        </tr>
-        `;
-
-        out.push(row);
+        return $("<tr>").append(
+            $("<td>").append($("<span>").append(
+                $("<strong>").text(username), "<br>",
+                $('<small class="text-secondary">').text(`(${name})`))),
+            $content,
+            $("<td>").append($("<span>").append($('<small class="text-secondary">').text(comment.regdate)))
+        );
     });
 
-    $("#cmt_list").html(out.join("\n"));
+    $("#cmt_list").empty().append(rows);
 
 } // end buildComment();
 
@@ -164,9 +152,10 @@ function addDelete() {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded",
+                ...csrfHeaders(),
             },
             body: `id=${comment_id}`,
-        }).then(response => response.json())
+        }).then(readJson)
             .then(data => {
                 if (data.status !== "OK") {
                     alert(data.status);
@@ -175,6 +164,16 @@ function addDelete() {
                 // 삭제 후에도 다시 댓글 목록 불러와서 업데이트 해야 함.
                 loadComment(id);
             })
+            .catch(showFailure);
     });
 
+}
+
+// - 로그인이 풀렸거나 화면이 만료되면 JSON 대신 오류 화면이 옴
+function readJson(response) {
+    if (!response.ok || response.redirected) throw new Error("HTTP " + response.status);
+    return response.json();
+}
+function showFailure() {
+    alert("처리하지 못했습니다. 화면을 새로고침한 뒤 다시 시도해주세요.");
 }

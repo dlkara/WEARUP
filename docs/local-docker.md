@@ -16,7 +16,7 @@ Docker Engine과 Compose가 필요하다. Docker Desktop 환경에서는 Docker 
 
 앱 이미지는 JDK 빌드 단계와 JRE 실행 단계를 분리하며, 실행 시에는 일반 사용자 UID 10001을 사용한다. 운영 설정·비밀값·테스트 코드가 빌드 컨텍스트에 들어가지 않도록 `.dockerignore`를 적용한다. Dockerfile은 JAR 빌드만 담당하며 자동 테스트 통과를 대신하지 않는다.
 
-Docker 컨테이너 실제 기동·DB CRUD·재시작 후 데이터 보존은 Docker가 있는 PC에서 확인해야 한다. Compose 구문 검사, Java 17 JAR 빌드, 선택 자동 테스트 25개는 통과했다. 자세한 범위는 [검증 기록](../verification/local-docker/README.md)에 정리한다.
+검증한 내용은 [검증 기록](../verification/local-docker/README.md)에 정리한다.
 
 ## 2. 시작하기
 
@@ -36,7 +36,11 @@ Docker 컨테이너 실제 기동·DB CRUD·재시작 후 데이터 보존은 Do
    docker compose --env-file .env.local -f compose.local.yml up --build -d --wait
    ```
 
-4. 브라우저에서 `http://localhost:8080/login`에 접속한다. `APP_PORT`를 바꿨다면 변경한 포트로 접속한다. 미리 생성된 회원·브랜드·관리자 계정은 없다. 화면에서 일반 회원 또는 브랜드를 가입해 사용한다. 브랜드 가입에는 기존 화면의 로고 입력이 필요할 수 있다.
+4. 브라우저에서 `http://localhost:8080/login`에 접속한다. `APP_PORT`를 바꿨다면 변경한 포트로 접속한다. 미리 생성된 회원·브랜드·관리자 계정은 없다. 화면에서 일반 회원 또는 브랜드를 가입해 사용한다. 브랜드는 관리자가 승인해야 로그인할 수 있으므로, 회원으로 가입한 계정 하나를 관리자로 바꾼다. 아래 명령의 `아이디`를 가입한 아이디로 바꿔 실행하고, 다시 로그인해 `브랜드 승인` 메뉴에서 승인한다. 프롬프트에는 `.env.local`의 `MYSQL_PASSWORD`를 입력한다.
+
+   ```bash
+   docker compose --env-file .env.local -f compose.local.yml exec mysql sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p "$MYSQL_DATABASE" -e "UPDATE User SET auth_id = (SELECT id FROM Authority WHERE grade = \"ADMIN\") WHERE username = \"아이디\""'
+   ```
 
 5. 상태와 앱 로그를 확인한다.
 
@@ -59,12 +63,14 @@ Docker 컨테이너 실제 기동·DB CRUD·재시작 후 데이터 보존은 Do
 
 `down`에는 `-v`를 붙이지 않는다. `-v`는 DB와 업로드 볼륨까지 삭제하므로 일반 종료·재배포에 필요하지 않다. 예전 SQL의 DELETE/DROP 초기화 명령도 기존 자료가 있는 DB에 수동 실행하지 않는다.
 
+`ERD/wearup_ddl.sql`이 바뀌어도 기존 볼륨에는 반영되지 않는다. 자료를 유지하려면 `ERD/migration/`에서 필요한 SQL을 순서대로 실행한다.
+
 MySQL 초기화 SQL과 `.env.local`의 최초 계정 생성 설정은 빈 DB 볼륨에서만 적용된다. 기존 볼륨이 있으면 비밀번호 파일만 바꾸어도 DB 계정 비밀번호가 자동 변경되지는 않는다. 접속 오류가 나면 기존 볼륨 여부와 실제 DB 계정을 먼저 확인한다. 데이터를 지우는 초기화는 정상 실행 문제 해결의 기본 단계로 사용하지 않는다.
 
 DB를 직접 살펴볼 때는 아래 명령을 사용하고 프롬프트에 `.env.local`의 앱용 비밀번호를 입력한다.
 
 ```bash
-docker compose --env-file .env.local -f compose.local.yml exec mysql sh -c 'mysql -u"$MYSQL_USER" -p "$MYSQL_DATABASE"'
+docker compose --env-file .env.local -f compose.local.yml exec mysql sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p "$MYSQL_DATABASE"'
 ```
 
 입력 예:
@@ -86,15 +92,7 @@ docker compose --env-file .env.local -f compose.local.yml exec app ls -l upload/
 
 ## 4. 선택 검증과 호스트 개발 실행
 
-테스트 코드는 `verification/`에 분리한다. JDK 17 환경에서 아래 명령으로 기존 권한 검사와 로컬 프로필 검증을 연결한다.
-
-```bash
-SPRING_CONFIG_LOCATION=classpath:/application.properties \
-bash gradlew -I verification/local-docker/verification.gradle test \
-  --tests 'com.lec.spring.security.*' --tests 'com.lec.spring.local.*'
-```
-
-이 명령은 로컬 프로필 시작·소셜 로그인 숨김·업로드 폴더 생성/제공과 기존 권한·로그 회귀를 검사한다. 로컬 프로필 시작 테스트는 실제 MySQL 없이 실행하도록 구성했으므로 실제 DB CRUD 테스트를 대체하지 않는다. 전체 테스트에는 기존 contextLoads의 실행 설정 정비가 별도로 필요하다.
+테스트 코드는 `verification/`에 분리하며, 실행 방법은 [검증 기록](../verification/local-docker/README.md)에 있다. 로컬 프로필 시작 테스트는 MySQL 없이 실행하므로 DB 동작은 확인하지 않는다.
 
 MySQL만 Docker로 실행하고 앱은 IDE/JDK에서 실행할 수도 있다.
 
@@ -118,10 +116,10 @@ IDE 실행 환경에 `SPRING_CONFIG_LOCATION=classpath:/application.properties,c
 | 4 | 다른 계정·브랜드로 변경 요청 | 권한 없는 변경 차단 |
 | 5 | 앱/컨테이너 재생성 | 기존 DB와 업로드 파일 유지 |
 
-현재 로컬 구성에서도 PR #2의 후속 보안 과제는 남아 있다. CSRF·실제 이미지 검증·HTML 정화·DB/파일 실패 정합성이 모두 해결된 상태는 아니다. 포트는 PC 루프백에만 바인딩하므로 이 구성을 그대로 외부 서비스 공개용으로 사용하지 않는다.
+로컬 설정은 암호화되지 않은 HTTP를 사용하고 포트를 PC 루프백에만 바인딩한다. 이 구성을 그대로 외부 서비스 공개용으로 사용하지 않는다.
 
 참고 문서:
 
 - [Docker Compose 시작 순서](https://docs.docker.com/compose/how-tos/startup-order/)
 - [MySQL 공식 이미지 초기화·환경 변수](https://hub.docker.com/_/mysql)
-- [Spring Boot 3.4 외부 설정](https://docs.spring.io/spring-boot/3.4/reference/features/external-config.html)
+- [Spring Boot 외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)

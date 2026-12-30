@@ -2,6 +2,7 @@ package com.lec.spring.service;
 
 import com.lec.spring.domain.Authority;
 import com.lec.spring.domain.User;
+import com.lec.spring.domain.UserUpdateForm;
 
 import java.util.List;
 
@@ -19,30 +20,28 @@ public interface UserService {
     // 회원 가입 처리
     int register(User user);
 
+    // 소셜 계정으로 회원 조회
+    User findBySocialAccount(String provider, String providerId);
+
+    // 소셜 회원 가입 처리
+    User registerSocial(User user);
+
     // 사용자 ID로 권한 목록 조회(Spring Security에서 로그인 시 권한 부여용)
     List<Authority> selectAuthoritiesById(Long id);
 
-    void updateUserInfo(User user);
+    // 로그인한 회원 본인의 정보 수정
+    void updateUserInfo(Long userId, UserUpdateForm form);
 
-    void refundPoint(Long userId, Integer amount);
+    // 구독 시작과 결제 기록. 이미 구독 중이면 false
+    boolean subscribe(Long userId, Long planId);
 
-    void createPayment(Long userId);
-
-    void updateUserPlanId(Long id, Long planId);
+    boolean hasActivePlan(Long userId);
 
     void markAsDeleted(Long userId);
 
     void inactivateUser(Long userId);
 
-    // 주소 업데이트
-    void updateUserAddress(User user);
-
-    // 전화번호 업데이트
-    void updateUserPhoneNum(User user);
-
     String findUserStatus(Long userId);
-
-    void updateStatusPlan(Long userId, Long paidId);
 
     void updateRentalCnt();
 

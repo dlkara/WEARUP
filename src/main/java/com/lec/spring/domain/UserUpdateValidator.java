@@ -1,5 +1,6 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.PasswordPolicy;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
@@ -9,30 +10,18 @@ public class UserUpdateValidator implements Validator {
 
     @Override
     public boolean supports(Class<?> clazz) {
-        return User.class.isAssignableFrom(clazz);
+        return UserUpdateForm.class.isAssignableFrom(clazz);
     }
 
     @Override
     public void validate(Object target, Errors errors) {
-        User user = (User) target;
+        UserUpdateForm user = (UserUpdateForm) target;
 
         // 이름 : 필수 입력
         if (user.getName() == null || user.getName().trim().isEmpty()) {
             errors.rejectValue("name", null, "이름은 필수입니다.");
         }
 
-        // 비밀번호 : 필수 입력
-        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
-            errors.rejectValue("password", null, "비밀번호는 필수입니다.");
-        }
-        
-        // 비밀번호 확인 : 필수 입력, 비밀번호와 동일
-        if (user.getRePassword() == null || user.getRePassword().trim().isEmpty()) {
-            errors.rejectValue("rePassword", null, "비밀번호 확인은 필수입니다.");
-        } else if (!user.getPassword().equals(user.getRePassword())) {
-            errors.rejectValue("rePassword", null, "비밀번호가 일치하지 않습니다.");
-        }
-        
         // 이메일 : 값이 비어있으면 통과, 비어있지 않으면 이메일 형식 검증 필요
         String email = user.getEmail();
         if (email != null && !email.isBlank()) {
@@ -50,6 +39,22 @@ public class UserUpdateValidator implements Validator {
             if (!trimmedPhone.matches("[0-9\\-]+")) {
                 errors.rejectValue("phoneNum", null, "전화번호는 숫자와 하이픈(-)만 입력 가능합니다.");
             }
+        }
+    }
+
+    // - 새 비밀번호를 입력했을 때만 검사. 로그인된 화면을 남이 써도 바꾸지 못하게 현재 비밀번호 확인
+    public void validatePassword(UserUpdateForm user, boolean currentPasswordMatches, Errors errors) {
+        if (!user.wantsPasswordChange()) return;
+
+        if (!currentPasswordMatches) {
+            errors.rejectValue("currentPassword", null, "현재 비밀번호가 일치하지 않습니다.");
+        }
+        String passwordError = PasswordPolicy.rejectReason(user.getPassword());
+        if (passwordError != null) {
+            errors.rejectValue("password", null, passwordError);
+        }
+        if (user.getPassword() == null || !user.getPassword().equals(user.getRePassword())) {
+            errors.rejectValue("rePassword", null, "비밀번호가 일치하지 않습니다.");
         }
     }
 }

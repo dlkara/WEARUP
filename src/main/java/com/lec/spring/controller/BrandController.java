@@ -1,5 +1,8 @@
 package com.lec.spring.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import com.lec.spring.config.PrincipalBrandDetails;
 import com.lec.spring.domain.Brand;
 import com.lec.spring.domain.BrandAttachment;
@@ -7,6 +10,7 @@ import com.lec.spring.domain.BrandMypageValidator;
 import com.lec.spring.domain.Rental;
 import com.lec.spring.service.BrandAttachmentService;
 import com.lec.spring.service.BrandService;
+import com.lec.spring.service.FileStorageService;
 import com.lec.spring.service.RentalService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,17 +19,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.Errors;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/brand")
@@ -35,16 +35,18 @@ public class BrandController {
     private final PasswordEncoder passwordEncoder;
     private final BrandAttachmentService brandAttachmentService;
     private final RentalService rentalService;
+    private final FileStorageService fileStorageService;
 
     // 업로드 디렉토리 설정값 주입
     @Value("${app.upload.path.brand}")
     private String uploadDirBrand;
 
-    public BrandController(BrandService brandService, PasswordEncoder passwordEncoder, BrandAttachmentService brandAttachmentService, RentalService rentalService) {
+    public BrandController(BrandService brandService, PasswordEncoder passwordEncoder, BrandAttachmentService brandAttachmentService, RentalService rentalService, FileStorageService fileStorageService) {
         this.brandService = brandService;
         this.passwordEncoder = passwordEncoder;
         this.brandAttachmentService = brandAttachmentService;
         this.rentalService = rentalService;
+        this.fileStorageService = fileStorageService;
     }
 
     // 마이페이지 상세보기
@@ -78,6 +80,7 @@ public class BrandController {
             @RequestParam(required = false) MultipartFile logo,
             @RequestParam(required = false) String password,
             @RequestParam(required = false) String password2,
+            @RequestParam(required = false) String currentPassword,
             @Valid Brand brand,
             BindingResult result,
             @AuthenticationPrincipal PrincipalBrandDetails principal,
@@ -85,11 +88,16 @@ public class BrandController {
             Model model
     ) {
         BrandMypageValidator validator = new BrandMypageValidator();
-        validator.validatePasswords(password, password2, result);
+        boolean currentPasswordMatches = currentPassword != null && passwordEncoder.matches(currentPassword,
+                brandService.selectById(principal.getBrand().getId()).getPassword());
+        validator.validatePasswords(password, password2, currentPasswordMatches, result);
         validator.validate(brand, result);
+        if (logo != null && !logo.isEmpty() && !fileStorageService.isImage(logo)) {
+            redirectAttributes.addFlashAttribute("error_logo", FileStorageService.REJECT_MESSAGE);
+            result.reject("error_logo");
+        }
 
         if (result.hasErrors()) {
-            showErrors(result);
             redirectAttributes.addFlashAttribute("phoneNum", brand.getPhoneNum());
             redirectAttributes.addFlashAttribute("description", brand.getDescription());
             redirectAttributes.addFlashAttribute("passwordFields", password != null && !password.isBlank());
@@ -118,33 +126,24 @@ public class BrandController {
 
             List<BrandAttachment> beforeImg = brandAttachmentService.findByBrandId(brandId);
 
-            for (int i = 0; i < beforeImg.size(); i++) {
-                BrandAttachment old = beforeImg.get(i);
-                File oldFile = Paths.get(uploadDirBrand).toAbsolutePath().normalize().resolve(old.getFilename()).toFile();
-
-                if (oldFile.exists()) {
-                    oldFile.delete();
-                }
-
-                brandAttachmentService.deleteById(old.getId());
+            // - 새 로고를 저장한 뒤에 이전 로고 삭제
+            FileStorageService.StoredFile stored;
+            try {
+                stored = fileStorageService.store(uploadDirBrand, logo);
+            } catch (IOException e) {
+                redirectAttributes.addFlashAttribute("error_logo", "파일 저장 중 오류가 발생했습니다.");
+                return "redirect:/brand/mypage/update";
             }
 
-            String originalName = logo.getOriginalFilename();
-            String newFileName = UUID.randomUUID() + "_" + originalName;
-
-            File newFile = Paths.get(uploadDirBrand).toAbsolutePath().normalize().resolve(newFileName).toFile();
-
-            try {
-                logo.transferTo(newFile);
-            } catch (IOException e) {
-                redirectAttributes.addFlashAttribute("error", "파일 저장 중 오류가 발생했습니다.");
-                return "redirect:/brand/mypage/update";
+            for (BrandAttachment old : beforeImg) {
+                brandAttachmentService.deleteById(old.getId());
+                fileStorageService.delete(uploadDirBrand, old.getFilename());
             }
 
             BrandAttachment newAttachment = new BrandAttachment();
             newAttachment.setBrandId(brandId);
-            newAttachment.setSourcename(originalName);
-            newAttachment.setFilename(newFileName);
+            newAttachment.setSourcename(stored.sourcename());
+            newAttachment.setFilename(stored.filename());
 
             brandAttachmentService.save(newAttachment);
         }
@@ -160,9 +159,11 @@ public class BrandController {
 
     // 브랜드 탈퇴 처리
     @PostMapping("/mypage/delete")
-    public String myDeleteOk(@AuthenticationPrincipal PrincipalBrandDetails principal) {
+    public String myDeleteOk(@AuthenticationPrincipal PrincipalBrandDetails principal,
+                             HttpServletRequest request, HttpServletResponse response) {
         Long brandId = principal.getBrand().getId();
         brandService.myDelete(brandId);
+        new SecurityContextLogoutHandler().logout(request, response, null);
         return "brand/mypage/deleteOk";
     }
 
@@ -180,20 +181,6 @@ public class BrandController {
     @ResponseBody
     public String completeDelivery(@RequestParam("rentalId") Long rentalId) {
         int result = rentalService.completeDelivery(rentalId);
-        System.out.println(">>> rentalId = " + rentalId);
         return result > 0 ? "OK" : "FAIL";
-    }
-
-
-    public void showErrors(Errors errors) {
-        if (errors.hasErrors()) {
-            System.out.println("💢에러개수: " + errors.getErrorCount());
-            System.out.println("\t[field]\t|[code]");
-            for (FieldError err : errors.getFieldErrors()) {
-                System.out.println("\t" + err.getField() + "\t|" + err.getCode());
-            }
-        } else {
-            System.out.println("✔에러 없슴");
-        }
     }
 }

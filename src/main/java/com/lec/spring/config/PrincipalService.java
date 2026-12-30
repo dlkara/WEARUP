@@ -44,6 +44,10 @@ public class PrincipalService implements UserDetailsService {
             if (user.getStatusAccount().equals("DELETED")) {
                 throw new org.springframework.security.authentication.DisabledException("탈퇴한 계정입니다.");
             }
+            // - 소셜 회원은 비밀번호로 로그인할 수 없음
+            if (user.hasSocialLogin()) {
+                throw new org.springframework.security.authentication.DisabledException("소셜 로그인으로 가입한 계정입니다.");
+            }
             // PrincipalDetails : 사용자 정보 객체 > 그 안에 우리가 찾은 user 객체를 넣어서 리턴
             PrincipalUserDetails principalUserDetails = new PrincipalUserDetails(user);
             principalUserDetails.setUserService(userService);
@@ -56,6 +60,11 @@ public class PrincipalService implements UserDetailsService {
         if (brand != null) {
             if (brand.getIsActived() == false){
                 throw new org.springframework.security.authentication.DisabledException("탈퇴한 브랜드 계정입니다.");
+            }
+            // - 관리자가 승인하기 전에는 로그인할 수 없으므로 상품도 올릴 수 없음
+            if (!"APPROVED".equals(brand.getApproval())) {
+                throw new org.springframework.security.authentication.DisabledException(
+                        "REJECTED".equals(brand.getApproval()) ? "가입이 반려된 브랜드 계정입니다." : "관리자 승인을 기다리는 브랜드 계정입니다.");
             }
             PrincipalBrandDetails principalBrandDetails = new PrincipalBrandDetails(brand, brandService);
             return principalBrandDetails;

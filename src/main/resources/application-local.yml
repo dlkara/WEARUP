@@ -1,6 +1,13 @@
 # - AWS·소셜 로그인 키 없이 일반 회원·브랜드 로그인으로 실행
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+  tomcat:
+    max-swallow-size: 50MB
 
 spring:
   application:
@@ -14,9 +21,9 @@ spring:
     cache: false
   servlet:
     multipart:
-      # - 기존 업로드 한도 유지, 실제 형식·자원 제한은 후속 보완
-      max-file-size: 1000MB
-      max-request-size: 1000MB
+      # - 운영 설정과 같은 한도
+      max-file-size: 5MB
+      max-request-size: 20MB
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml

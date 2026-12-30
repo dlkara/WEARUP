@@ -41,14 +41,15 @@ class OwnershipServiceTest {
         items = mock(ItemRepository.class);
         itemAttachments = mock(ItemAttachmentRepository.class);
         postAttachments = mock(PostAttachmentService.class);
-        access = new ResourceAccess(posts, attachments, items);
+        access = new ResourceAccess(posts, attachments, items,
+                mock(CommentRepository.class), mock(RentalRepository.class), mock(BrandAttachmentRepository.class));
         SqlSession session = mock(SqlSession.class);
         when(session.getMapper(PostRepository.class)).thenReturn(posts);
         when(session.getMapper(UserRepository.class)).thenReturn(mock(UserRepository.class));
         when(session.getMapper(PostAttachmentRepository.class)).thenReturn(attachments);
-        postService = new PostServiceImpl(session, attachments, postAttachments, mock(CommentRepository.class), access);
+        postService = new PostServiceImpl(session, attachments, postAttachments, mock(CommentRepository.class), access, new FileStorageService());
         ReflectionTestUtils.setField(postService, "uploadDir", upload.toString());
-        itemService = new ItemAttachmentServiceImpl(itemAttachments, access);
+        itemService = new ItemAttachmentServiceImpl(itemAttachments, access, new FileStorageService());
         ReflectionTestUtils.setField(itemService, "uploadDirItem", upload.toString());
         when(posts.findById(10L)).thenReturn(Post.builder().id(10L).user(User.builder().id(1L).build()).build());
         when(items.findById(20L)).thenReturn(Item.builder().id(20L).brand(Brand.builder().id(2L).build()).build());
@@ -131,7 +132,7 @@ class OwnershipServiceTest {
     @Test void directPostAttachmentDeletionAlsoRequiresOwner() throws Exception {
         SqlSession session = mock(SqlSession.class);
         when(session.getMapper(PostAttachmentRepository.class)).thenReturn(attachments);
-        PostAttachmentServiceImpl service = new PostAttachmentServiceImpl(session, access);
+        PostAttachmentServiceImpl service = new PostAttachmentServiceImpl(session, access, new FileStorageService());
         ReflectionTestUtils.setField(service, "uploadDir", upload.toString());
         when(attachments.findById(30L)).thenReturn(PostAttachment.builder().id(30L).postId(10L).filename("own.png").build());
         Files.writeString(upload.resolve("own.png"), "keep");

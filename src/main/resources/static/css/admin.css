@@ -428,3 +428,14 @@
         overflow-x: auto;
     }
 }
+
+.brand-logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+.row-actions form {
+    display: inline-block;
+    margin: 2px;
+}

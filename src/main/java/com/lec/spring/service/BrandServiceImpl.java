@@ -5,11 +5,14 @@ import com.lec.spring.domain.Brand;
 import com.lec.spring.repository.AuthorityRepository;
 import com.lec.spring.repository.BrandRepository;
 import com.lec.spring.repository.ItemRepository;
+import com.lec.spring.security.MutationLog;
 import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.session.SqlSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,19 +37,13 @@ public class BrandServiceImpl implements BrandService {
     }
 
     // 브랜드 회원가입 처리
-    // 비밀번호 암호화 후 저장, BRAND 권한 부여
+    // 비밀번호 암호화 후 저장. BRAND 권한은 INSERT 문에서 지정
     @Override
     public int register(Brand brand) {
         brand.setUsername(brand.getUsername());
         brand.setPassword(passwordEncoder.encode(brand.getPassword()));
 
         brandRepository.save(brand);
-
-        // 권한 부여
-        Authority authority = authorityRepository.findByGrade("BRAND");
-        if (authority != null) {
-            authorityRepository.addAuthority(brand.getId(), authority.getId());
-        }
 
         return 1;
     }
@@ -60,7 +57,6 @@ public class BrandServiceImpl implements BrandService {
     // username 으로 브랜드 정보 조회
     @Override
     public Brand findByUsername(String username) {
-        System.out.println("brandRepository.findByUsername(username) : " + brandRepository.findByUsername(username));
         return brandRepository.findByUsername(username);
     }
 
@@ -97,4 +93,25 @@ public class BrandServiceImpl implements BrandService {
         return brandRepository.deactivate(id); // is_actived = false 처리
     }
 
+    @Override
+    public List<Brand> findForReview() {
+        return brandRepository.findForReview();
+    }
+
+    @Override
+    public void approve(Long id, Long adminId) {
+        requireChanged(brandRepository.approve(id));
+        MutationLog.success("APPROVE", "BRAND", id, adminId);
+    }
+
+    @Override
+    public void reject(Long id, Long adminId) {
+        requireChanged(brandRepository.reject(id));
+        MutationLog.success("REJECT", "BRAND", id, adminId);
+    }
+
+    // - 다른 관리자가 먼저 처리했거나 탈퇴한 브랜드
+    private static void requireChanged(int rows) {
+        if (rows == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "BRAND_ALREADY_PROCESSED");
+    }
 }

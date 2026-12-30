@@ -4,10 +4,13 @@ import com.lec.spring.domain.Authority;
 import com.lec.spring.domain.Payment;
 import com.lec.spring.domain.Plan;
 import com.lec.spring.domain.User;
+import com.lec.spring.domain.UserUpdateForm;
 import com.lec.spring.repository.AuthorityRepository;
 import com.lec.spring.repository.PaymentRepository;
 import com.lec.spring.repository.PlanRepository;
 import com.lec.spring.repository.UserRepository;
+import com.lec.spring.security.MutationLog;
+import com.lec.spring.security.ResourceAccess;
 import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Service 구현체 클래스
@@ -35,6 +39,7 @@ public class UserServiceImpl implements UserService {
     private final AuthorityRepository authorityRepository;
     private final PlanRepository planRepository;
     private final PaymentRepository paymentRepository;
+    private final ResourceAccess resourceAccess;
     
     @Override
     public User findById(Long id) {
@@ -67,6 +72,27 @@ public class UserServiceImpl implements UserService {
      */
     @Override
     public int register(User user){
+        // - 가입 폼으로 소셜 계정 정보를 넣어 남의 소셜 로그인을 가로채지 못하게 제거
+        user.setProvider(null);
+        user.setProviderId(null);
+        return insert(user);
+    }
+
+    @Override
+    public User findBySocialAccount(String provider, String providerId) {
+        return userRepository.findBySocialAccount(provider, providerId);
+    }
+
+    @Override
+    @Transactional
+    public User registerSocial(User user) {
+        // - 누구도 모르는 회원별 난수. 일반 로그인은 PrincipalService에서도 차단
+        user.setPassword(UUID.randomUUID().toString());
+        insert(user);
+        return userRepository.findById(user.getId());
+    }
+
+    private int insert(User user) {
         // 비밀번호 암호화
         user.setPassword(passwordEncoder.encode(user.getPassword()));
 
@@ -82,8 +108,6 @@ public class UserServiceImpl implements UserService {
         
         // DB에 사용자 저장
         int result = userRepository.save(user);
-        System.out.println("INSERT result = " + result);  // 추가: insert가 되었는지 확인
-        System.out.println("user.getId() = " + user.getId()); // 추가: 키가 들어왔는지 확인
 
         if(user.getId() == null) {
             throw new RuntimeException("회원가입 실패: user.getId()가 null입니다.");
@@ -103,45 +127,42 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void updateUserInfo(User user) {
-        String encPassword = passwordEncoder.encode(user.getPassword());
-        user.setPassword(encPassword);
-        userRepository.updateUserInfo(user);
-    }
-
-    @Override
-    @Transactional
-    public void refundPoint(Long id, Integer amount) {
-        User user = userRepository.findById(id);
-        if (user.getPoint() < amount) throw new IllegalArgumentException("잔여 포인트 부족");
-//        userRepository.refundPoint(id, amount);
-        System.out.println("💡 REFUND: id=" + id + ", amount=" + amount);
-        int result = userRepository.refundPoint(id, amount);
-        System.out.println("💡 update result = " + result);
-
-    }
-
-    @Override
-    @Transactional
-    public void createPayment(Long userId) {
+    public void updateUserInfo(Long userId, UserUpdateForm form) {
         User user = userRepository.findById(userId);
-        Plan plan = planRepository.findByPlanId(user.getPlanId());
-        if (plan == null) throw new IllegalStateException("유효한 플랜이 없습니다.");
+        user.setName(form.getName());
+        user.setEmail(form.getEmail());
+        user.setPhoneNum(form.getPhoneNum());
+        user.setZipcode(form.getZipcode());
+        user.setAddress(form.getAddress());
+        user.setAddressDetail(form.getAddressDetail());
+        // - 소셜 회원의 비밀번호는 요청에 값이 있어도 바꾸지 않음
+        if (!user.hasSocialLogin() && form.wantsPasswordChange()) {
+            user.setPassword(passwordEncoder.encode(form.getPassword()));
+        }
+        userRepository.updateUserInfo(user);
+        MutationLog.success("UPDATE", "USER", userId, userId);
+    }
 
-        // Payment 테이블에 기록
-        Payment payment = Payment.builder()
+    @Override
+    @Transactional
+    public boolean subscribe(Long userId, Long planId) {
+        Plan plan = planId == null ? null : planRepository.findByPlanId(planId);
+        if (plan == null) throw new IllegalArgumentException("구독 등급을 선택해 주세요.");
+        // - 결제 버튼을 두 번 눌러도 한 번만 결제되도록 구독 시작에 성공했을 때만 기록
+        if (userRepository.startPlan(userId, planId) == 0) return false;
+
+        paymentRepository.save(Payment.builder()
                 .userId(userId)
                 .planId(plan.getId())
                 .price(plan.getPrice())
-                .build();
-        paymentRepository.save(payment);
-
-        userRepository.updatePaidAt(userId);
+                .build());
+        MutationLog.success("SUBSCRIBE", "USER", userId, userId);
+        return true;
     }
 
     @Override
-    public void updateUserPlanId(Long id, Long planId) {
-        userRepository.updateUserPlanId(id, planId);
+    public boolean hasActivePlan(Long userId) {
+        return userRepository.hasActivePlan(userId);
     }
 
     @Override
@@ -151,29 +172,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void inactivateUser(Long userId) {
+        Long brandId = resourceAccess.requireOverdueCustomer(userId);
         userRepository.updateStatusAccount(userId, "INACTIVE");
+        MutationLog.success("SUSPEND", "USER", userId, brandId);
     }
 
     @Override
     public String findUserStatus(Long userId) {
         return userRepository.findStatusAccountById(userId);
-    }
-
-    @Override
-    public void updateUserAddress(User user) {
-        userRepository.updateUserAddress(user);
-    }
-
-    @Override
-    public void updateUserPhoneNum(User user) {
-        userRepository.updateUserPhoneNum(user);
-    }
-
-    @Override
-    @Transactional
-    public void updateStatusPlan(Long userId, Long paidId) {
-        userRepository.updateStatusPlan(userId, paidId);
-        userRepository.updatePaidAt(userId);
     }
 
     @Override
