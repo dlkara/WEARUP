@@ -96,6 +96,18 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 
+# - 상태 확인은 정상 여부만 응답. 메일 서버가 멈춰도 서비스는 정상으로 판단
+management:
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health
+  health:
+    mail:
+      enabled: false
+
 app:
   # - 메일에 넣는 사이트 주소. 예: https://wearup.example.com
   base-url: ${APP_BASE_URL:http://localhost}

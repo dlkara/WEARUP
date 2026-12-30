@@ -11,7 +11,6 @@ docs
 .env.*
 **/application.yml
 **/application.yaml
-**/application-prod.yml
 **/application-prod.yaml
 **/application.properties.local
 **/*.pem
@@ -20,3 +19,4 @@ docs
 **/*.jks
 .idea
 .vscode
+deploy

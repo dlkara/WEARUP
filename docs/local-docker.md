@@ -36,7 +36,7 @@ Docker Engine과 Compose가 필요하다. Docker Desktop 환경에서는 Docker 
    docker compose --env-file .env.local -f compose.local.yml up --build -d --wait
    ```
 
-4. 브라우저에서 `http://localhost:8080/login`에 접속한다. `APP_PORT`를 바꿨다면 변경한 포트로 접속한다. 미리 생성된 회원·브랜드·관리자 계정은 없다. 화면에서 일반 회원 또는 브랜드를 가입해 사용한다. 브랜드는 관리자가 승인해야 로그인할 수 있으므로, 회원으로 가입한 계정 하나를 관리자로 바꾼다. 아래 명령의 `아이디`를 가입한 아이디로 바꿔 실행하고, 다시 로그인해 `브랜드 승인` 메뉴에서 승인한다. 프롬프트에는 `.env.local`의 `MYSQL_PASSWORD`를 입력한다.
+4. 브라우저에서 `http://localhost:8080`에 접속한다. 앱이 보낸 메일(비밀번호 찾기)은 실제로 발송되지 않고 `http://localhost:8025`에서 볼 수 있다. `APP_PORT`를 바꿨다면 변경한 포트로 접속한다. 미리 생성된 회원·브랜드·관리자 계정은 없다. 화면에서 일반 회원 또는 브랜드를 가입해 사용한다. 브랜드는 관리자가 승인해야 로그인할 수 있으므로, 회원으로 가입한 계정 하나를 관리자로 바꾼다. 아래 명령의 `아이디`를 가입한 아이디로 바꿔 실행하고, 다시 로그인해 `브랜드 승인` 메뉴에서 승인한다. 프롬프트에는 `.env.local`의 `MYSQL_PASSWORD`를 입력한다.
 
    ```bash
    docker compose --env-file .env.local -f compose.local.yml exec mysql sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p "$MYSQL_DATABASE" -e "UPDATE User SET auth_id = (SELECT id FROM Authority WHERE grade = \"ADMIN\") WHERE username = \"아이디\""'

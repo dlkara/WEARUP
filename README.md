@@ -19,7 +19,7 @@
 
 | Category | Stack |
 | --- | --- |
-| Backend | `Java 17` `Spring Boot 3.4` `Spring Security` `MyBatis` |
+| Backend | `Java 17` `Spring Boot 4.1` `Spring Security` `MyBatis` |
 | Frontend | `Thymeleaf` `JavaScript` `jQuery` `Bootstrap` |
 | Database | `MySQL` `AWS RDS` |
 | Auth | `Spring Security` `OAuth2 Client` |
@@ -92,6 +92,7 @@ ERD 원본은 [`/ERD/wearup.erd`](./ERD/wearup.erd)에서 확인할 수 있습�
 
 AWS 없이 실행하려면 [로컬 Docker 실행 안내](docs/local-docker.md)를 참고하세요.
 앱·MySQL·업로드 볼륨을 구성하며, 로컬에서는 일반 회원·브랜드 로그인을 사용합니다.
+운영 서버에 배포하고 백업하는 방법은 [배포 안내](docs/deploy.md)에 있습니다.
 
 ```bash
 ./gradlew build
