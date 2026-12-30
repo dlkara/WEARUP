@@ -4,6 +4,7 @@ import com.lec.spring.config.PrincipalBrandDetails;
 import com.lec.spring.domain.BrandItemValidator;
 import com.lec.spring.domain.Item;
 import com.lec.spring.domain.ItemAttachment;
+import com.lec.spring.service.FileStorageService;
 import com.lec.spring.service.ItemAttachmentService;
 import com.lec.spring.service.ItemService;
 import com.lec.spring.security.ResourceAccess;
@@ -18,13 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/brand")
@@ -33,14 +29,17 @@ public class BrandItemController {
     private final ItemService itemService;
     private final ItemAttachmentService itemAttachmentService;
     private final ResourceAccess resourceAccess;
+    private final FileStorageService fileStorageService;
 
     @Value("${app.upload.path.item}")
     private String uploadDirItem;
 
-    public BrandItemController(ItemService itemService, ItemAttachmentService itemAttachmentService, ResourceAccess resourceAccess) {
+    public BrandItemController(ItemService itemService, ItemAttachmentService itemAttachmentService, ResourceAccess resourceAccess,
+                               FileStorageService fileStorageService) {
         this.itemService = itemService;
         this.itemAttachmentService = itemAttachmentService;
         this.resourceAccess = resourceAccess;
+        this.fileStorageService = fileStorageService;
     }
 
     // 상품 등록 폼으로 이동
@@ -65,6 +64,9 @@ public class BrandItemController {
         // 이미지 없을 경우 오류 처리
         if (itemImage == null || itemImage.isEmpty()) {
             model.addAttribute("error_file", "상품 이미지는 필수입니다.");
+            result.reject("error_file");
+        } else if (!fileStorageService.isImage(itemImage)) {
+            model.addAttribute("error_file", FileStorageService.REJECT_MESSAGE);
             result.reject("error_file");
         }
 
@@ -92,17 +94,12 @@ public class BrandItemController {
         // 파일 저장
         if (itemImage != null && !itemImage.isEmpty()) {
             try {
-                Path uploadPath = Paths.get(System.getProperty("user.dir"), uploadDirItem);
-                if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
-
-                String savedName = UUID.randomUUID() + "_" + itemImage.getOriginalFilename();
-                File saveFile = uploadPath.resolve(savedName).toFile();
-                itemImage.transferTo(saveFile);
+                FileStorageService.StoredFile stored = fileStorageService.store(uploadDirItem, itemImage);
 
                 ItemAttachment attach = new ItemAttachment();
                 attach.setItemId(item.getId());
-                attach.setSourcename(itemImage.getOriginalFilename());
-                attach.setFilename(savedName);
+                attach.setSourcename(stored.sourcename());
+                attach.setFilename(stored.filename());
 
                 itemAttachmentService.save(attach);
 
@@ -163,8 +160,8 @@ public class BrandItemController {
 
     @PostMapping("/item/update")
     public String updateOk(@ModelAttribute Item item,
-                           @RequestParam(value = "itemImage", required = false) MultipartFile itemImage,
                            BindingResult result,
+                           @RequestParam(value = "itemImage", required = false) MultipartFile itemImage,
                            @AuthenticationPrincipal PrincipalBrandDetails principal,
                            RedirectAttributes redirectAttributes,
                            Model model) {
@@ -173,6 +170,10 @@ public class BrandItemController {
         resourceAccess.requireItemOwner(item.getId());
 
         new BrandItemValidator().validate(item, result);
+        if (itemImage != null && !itemImage.isEmpty() && !fileStorageService.isImage(itemImage)) {
+            model.addAttribute("error_file", FileStorageService.REJECT_MESSAGE);
+            result.reject("error_file");
+        }
 
         if (result.hasErrors()) {
             result.getFieldErrors().forEach(error ->
@@ -204,17 +205,12 @@ public class BrandItemController {
             }
 
             try {
-                Path uploadPath = Paths.get(System.getProperty("user.dir"), uploadDirItem);
-                if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
-
-                String savedName = UUID.randomUUID() + "_" + itemImage.getOriginalFilename();
-                File saveFile = uploadPath.resolve(savedName).toFile();
-                itemImage.transferTo(saveFile);
+                FileStorageService.StoredFile stored = fileStorageService.store(uploadDirItem, itemImage);
 
                 ItemAttachment attach = new ItemAttachment();
                 attach.setItemId(item.getId());
-                attach.setSourcename(itemImage.getOriginalFilename());
-                attach.setFilename(savedName);
+                attach.setSourcename(stored.sourcename());
+                attach.setFilename(stored.filename());
 
                 itemAttachmentService.save(attach);
 

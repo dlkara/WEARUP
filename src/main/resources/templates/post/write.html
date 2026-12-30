@@ -35,17 +35,17 @@
 				<div class="my-3">
 					<label for="content" class="sub-title">본문</label>
 					<textarea class="form-control" rows="5" id="content" name="content" placeholder="내용을 입력하세요"
-							  th:utext="${content}"></textarea>
-				<div><span class="text-danger" th:if="${error_content}" th:utext="${error_content}"></span></div>
+							  th:text="${content}"></textarea>
+				<div><span class="text-danger" th:if="${error_content}" th:text="${error_content}"></span></div>
 				</div>
 				
 				<!-- 대여 상품 -->
 				<div class="my-3">
 					<label for="items" class="sub-title">대여 상품</label>
 					<textarea class="form-control" rows="5" id="items" name="items" placeholder="상품명을 입력하세요"
-							  th:utext="${items}"></textarea>
+							  th:text="${items}"></textarea>
 				</div>
-				<div><span class="text-danger" th:if="${error_items}" th:utext="${error_items}"></span></div>
+				<div><span class="text-danger" th:if="${error_items}" th:text="${error_items}"></span></div>
 				
 				
 				<!-- 이미지 첨부 -->
@@ -58,7 +58,7 @@
 						<!-- 파일 리스트 추가 영역 -->
 					</div>
 				</div>
-				<div><span class="text-danger" th:if="${error_fileList}" th:utext="${error_fileList}"></span></div>
+				<div><span class="text-danger" th:if="${error_fileList}" th:text="${error_fileList}"></span></div>
 				<!-- 첨부파일 -->
 				
 				
