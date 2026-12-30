@@ -108,7 +108,7 @@
         <div th:each="item : ${itemList}" class="item-card">
             <a th:href="@{'/brand/item/detail/' + ${item.id}}" style="width: 100%;">
                 <img th:if="${item.attachment != null}"
-                     th:src="@{'/upload/item/' + ${item.attachment.filename}}"
+                     th:src="@{'/upload/item/thumb/' + ${item.attachment.filename}}" loading="lazy"
                      alt="상품 이미지"
                      class="item-image">
             </a>

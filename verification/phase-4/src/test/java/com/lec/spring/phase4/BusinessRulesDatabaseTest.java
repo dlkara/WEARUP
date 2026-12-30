@@ -272,7 +272,7 @@ class BusinessRulesDatabaseTest {
         db.update("INSERT INTO Attachment(post_id, filename) VALUES (16,'first.png'),(16,'second.png')");
         db.update("INSERT INTO Comment(user_id, post_id, content) VALUES (2,16,'c'),(3,16,'c')");
         mvc.perform(get("/post/list")).andExpect(content().string(allOf(containsString(">본문16<"), containsString(">본문2<"), not(containsString(">본문1<")),
-                containsString("/upload/post/first.png"), not(containsString("second.png")), containsString("<span>2</span>"), containsString("/post/list?page=2"))));
+                containsString("/upload/post/thumb/first.png"), not(containsString("second.png")), containsString("<span>2</span>"), containsString("/post/list?page=2"))));
         mvc.perform(get("/post/list").param("page", "2")).andExpect(content().string(allOf(containsString(">본문1<"), not(containsString("data-next-page")))));
         for (String page : List.of("0", "-5", "2147483647")) mvc.perform(get("/post/list").param("page", page)).andExpect(status().isOk());
 

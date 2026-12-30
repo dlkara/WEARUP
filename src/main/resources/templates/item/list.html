@@ -141,7 +141,7 @@
 			<div th:each="item : ${items}" class="item-card">
 				<a th:href="@{'/item/detail/' + ${item.id}}" style="text-decoration: none; color: inherit;">
 					<img th:if="${item.attachment != null}"
-						 th:src="@{'/upload/item/' + ${item.attachment.filename}}"
+						 th:src="@{'/upload/item/thumb/' + ${item.attachment.filename}}" loading="lazy"
 						 alt="상품 이미지"
 						 class="item-image">
 					<div class="item-info">

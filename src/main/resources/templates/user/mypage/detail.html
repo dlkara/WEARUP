@@ -172,7 +172,7 @@
 					<a th:href="@{/post/detail/{id}(id=${post.id})}">
 						<!-- 첨부파일이 하나라도 있으면 -->
 						<img th:if="${post.thumbnail != null}"
-							 th:src="@{'/upload/post/' + ${post.thumbnail}}"
+							 th:src="@{'/upload/post/thumb/' + ${post.thumbnail}}" loading="lazy"
 							 alt="게시물 이미지"
 							 class="post-img"/>
 						<!-- 첨부파일이 없으면 대체 텍스트 -->

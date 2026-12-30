@@ -29,6 +29,8 @@ import java.util.UUID;
 @Slf4j
 @Service
 public class FileStorageService {
+    // - 목록용 작은 이미지를 원본과 같은 이름으로 저장하는 하위 폴더
+    public static final String THUMBNAIL_DIRECTORY = "thumb";
     public static final String REJECT_MESSAGE = "JPG, PNG, GIF, BMP, WEBP 이미지만 업로드할 수 있습니다.";
 
     private static final Map<String, String> EXTENSIONS = Map.of(
@@ -62,7 +64,21 @@ public class FileStorageService {
         Path root = root(directory);
         Files.createDirectories(root);
         Files.write(root.resolve(filename), bytes);
+        storeThumbnail(root, filename, bytes);
         return new StoredFile(filename, displayName(file.getOriginalFilename()));
+    }
+
+    // - 실패해도 목록에서 원본을 대신 보여주므로 업로드는 계속 진행
+    private static void storeThumbnail(Path root, String filename, byte[] bytes) {
+        try {
+            byte[] thumbnail = Thumbnail.create(bytes);
+            if (thumbnail == null) return;
+            Path folder = root.resolve(THUMBNAIL_DIRECTORY);
+            Files.createDirectories(folder);
+            Files.write(folder.resolve(filename), thumbnail);
+        } catch (IOException | RuntimeException ex) {
+            log.warn("event=THUMBNAIL_FAILED exceptionType={}", ex.getClass().getSimpleName());
+        }
     }
 
     public void delete(String directory, String filename) {
@@ -73,6 +89,7 @@ public class FileStorageService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_PATH_INVALID");
         }
         try {
+            Files.deleteIfExists(root.resolve(THUMBNAIL_DIRECTORY).resolve(root.relativize(target)));
             Files.deleteIfExists(target);
         } catch (IOException ex) {
             log.error("event=FILE_DELETE_FAILED reasonCode=CLEANUP_FAILED exceptionType={}", ex.getClass().getSimpleName());

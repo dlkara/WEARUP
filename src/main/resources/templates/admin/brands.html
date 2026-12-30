@@ -32,7 +32,7 @@
 			</thead>
 			<tbody>
 			<tr th:each="brand : ${brands}">
-				<td><img th:if="${brand.logoFilename}" th:src="@{/upload/brand/{name}(name=${brand.logoFilename})}" alt="로고" class="brand-logo"></td>
+				<td><img th:if="${brand.logoFilename}" th:src="@{/upload/brand/thumb/{name}(name=${brand.logoFilename})}" alt="로고" class="brand-logo"></td>
 				<td th:text="${brand.name}"></td>
 				<td th:text="${brand.username}"></td>
 				<td th:text="${brand.phoneNum}"></td>
