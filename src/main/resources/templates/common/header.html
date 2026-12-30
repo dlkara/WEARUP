@@ -81,6 +81,14 @@
 					<span class="detail-name">(<span sec:authentication="principal.brand.name"></span>)</span>
 				</div>
 
+				<th:block sec:authorize="isAuthenticated()">
+					<a th:href="@{/notifications}" class="nav-link notification-link" aria-label="알림"
+					   th:with="unread=${@notificationService.unreadCount()}">
+						<i class="fas fa-bell"></i>
+						<span class="notification-count" th:if="${unread > 0}" th:text="${unread > 99} ? '99+' : ${unread}">1</span>
+					</a>
+				</th:block>
+
 				<a sec:authorize="isAnonymous()" th:href="@{/login}" class="nav-link" id="login">로그인</a>
 				<a sec:authorize="isAnonymous()" th:href="@{/register/kind}" class="nav-link" id="register">회원가입</a>
 				<form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="logout-form">

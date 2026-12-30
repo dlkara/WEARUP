@@ -15,10 +15,12 @@ public class AdminUsersServiceImpl implements AdminUsersService {
 	
 	private final AdminUsersRepository adminUsersRepository;
 	private final UserRepository userRepository;
+	private final NotificationService notificationService;
 	
-	public AdminUsersServiceImpl(SqlSession sqlSession, UserRepository userRepository) {
+	public AdminUsersServiceImpl(SqlSession sqlSession, UserRepository userRepository, NotificationService notificationService) {
 		this.adminUsersRepository = sqlSession.getMapper(AdminUsersRepository.class);
 		this.userRepository = userRepository;
+		this.notificationService = notificationService;
 	}
 	
 	
@@ -48,6 +50,7 @@ public class AdminUsersServiceImpl implements AdminUsersService {
 	public void releaseSuspension(Long userId) {
 		// status_account 를 ACTIVE 로 복구
 		userRepository.updateStatusAccount(userId, "ACTIVE");
+		notificationService.notifyUser(userId, "계정 정지가 해제되었습니다. 다시 대여할 수 있습니다.", "/item/list", null);
 	}
 	
 }

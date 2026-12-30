@@ -40,6 +40,7 @@ public class UserServiceImpl implements UserService {
     private final PlanRepository planRepository;
     private final PaymentRepository paymentRepository;
     private final ResourceAccess resourceAccess;
+    private final NotificationService notificationService;
     
     @Override
     public User findById(Long id) {
@@ -175,6 +176,7 @@ public class UserServiceImpl implements UserService {
         Long brandId = resourceAccess.requireOverdueCustomer(userId);
         userRepository.updateStatusAccount(userId, "INACTIVE");
         MutationLog.success("SUSPEND", "USER", userId, brandId);
+        notificationService.notifyUser(userId, "연체로 계정이 정지되어 새로 대여할 수 없습니다. 상품을 반납한 뒤 관리자에게 문의해 주세요.", "/user/mypage/detail", null);
     }
 
     @Override

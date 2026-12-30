@@ -29,7 +29,7 @@ class AccountServiceTest {
     private final ResourceAccess access = new ResourceAccess(mock(PostRepository.class),
             mock(PostAttachmentRepository.class), items, comments, rentals, logos);
     private final UserServiceImpl service = new UserServiceImpl(new BCryptPasswordEncoder(4), users, authorities,
-            mock(PlanRepository.class), mock(PaymentRepository.class), access);
+            mock(PlanRepository.class), mock(PaymentRepository.class), access, mock(com.lec.spring.service.NotificationService.class));
 
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }
 
@@ -59,7 +59,7 @@ class AccountServiceTest {
         BrandRepository brands = mock(BrandRepository.class);
         when(session.getMapper(BrandRepository.class)).thenReturn(brands);
         when(authorities.findByGrade("BRAND")).thenReturn(new Authority(2L, "BRAND"));
-        new BrandServiceImpl(new BCryptPasswordEncoder(4), authorities, session, items)
+        new BrandServiceImpl(new BCryptPasswordEncoder(4), authorities, session, items, mock(com.lec.spring.service.NotificationService.class))
                 .register(Brand.builder().id(7L).username("b").password("pw").build());
         verify(brands).save(any());
         verify(authorities, never()).addAuthority(any(), any());

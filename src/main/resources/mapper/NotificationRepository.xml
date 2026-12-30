@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.lec.spring.repository.NotificationRepository">
+
+    <insert id="save" parameterType="com.lec.spring.domain.Notification">
+        INSERT INTO Notification (user_id, brand_id, message, link, dedupe_key)
+        VALUES (#{userId}, #{brandId}, #{message}, #{link}, #{dedupeKey})
+        ON DUPLICATE KEY UPDATE dedupe_key = VALUES(dedupe_key)
+    </insert>
+
+    <!-- 받는 사람을 지정하지 않으면 아무것도 조회되지 않음 -->
+    <sql id="RECIPIENT">
+        <choose>
+            <when test="userId != null">user_id = #{userId}</when>
+            <otherwise>brand_id = #{brandId}</otherwise>
+        </choose>
+    </sql>
+
+    <select id="findRecent" resultType="com.lec.spring.domain.Notification">
+        SELECT id, message, link, created_at, read_at
+        FROM Notification
+        WHERE <include refid="RECIPIENT"/>
+        ORDER BY id DESC
+        LIMIT 50
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*) FROM Notification WHERE <include refid="RECIPIENT"/> AND read_at IS NULL
+    </select>
+
+    <update id="markRead">
+        UPDATE Notification SET read_at = NOW()
+        WHERE <include refid="RECIPIENT"/> AND read_at IS NULL AND id &lt;= #{lastId}
+    </update>
+
+    <insert id="saveDueSoon">
+        INSERT INTO Notification (user_id, message, link, dedupe_key)
+        SELECT r.user_id,
+               CONCAT(i.name, ' 반납 예정일이 ', DATE_FORMAT(r.return_due_at, '%c월 %e일'), '입니다.'),
+               '/user/mypage/detail',
+               CONCAT('DUE:', r.id)
+        FROM Rental r JOIN Item i ON i.id = r.item_id
+        WHERE r.returned_at IS NULL
+          AND r.return_due_at BETWEEN NOW() AND NOW() + INTERVAL 1 DAY
+        ON DUPLICATE KEY UPDATE dedupe_key = VALUES(dedupe_key)
+    </insert>
+
+    <insert id="saveOverdue">
+        INSERT INTO Notification (user_id, message, link, dedupe_key)
+        SELECT r.user_id,
+               CONCAT(i.name, ' 반납이 늦어지고 있습니다. 계정이 정지될 수 있으니 바로 반납해 주세요.'),
+               '/user/mypage/detail',
+               CONCAT('OVERDUE:', r.id)
+        FROM Rental r JOIN Item i ON i.id = r.item_id
+        WHERE r.returned_at IS NULL AND r.status = 'OVERDUE'
+        ON DUPLICATE KEY UPDATE dedupe_key = VALUES(dedupe_key)
+    </insert>
+
+    <delete id="deleteOld">
+        DELETE FROM Notification WHERE created_at &lt; NOW() - INTERVAL 90 DAY
+    </delete>
+</mapper>

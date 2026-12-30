@@ -35,7 +35,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
             "/post/list", "/post/detail", "/post/write", "/comment/",
             "/user/mypage/detail", "/user/mypage/point",
             "/item/list", "/item/detail", "/item/list/category",
-            "/brand/", "/admin/", "/user/withdraw"
+            "/brand/", "/admin/", "/user/withdraw", "/notifications"
     );
     
     @Override
