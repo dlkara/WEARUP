@@ -71,7 +71,7 @@ class BusinessRulesDatabaseTest {
         for (int i = 1; i <= 6; i++) {
             db.update("INSERT INTO User(id, auth_id, username, password, name) VALUES (?,?,?,?,'이름')", i, i == 1 ? 3 : 1, i == 1 ? "admin" : "user" + i, HASH);
         }
-        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num) VALUES (1,2,'B1','brand1',?,'02')", HASH);
+        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num, approval) VALUES (1,2,'B1','brand1',?,'02','APPROVED')", HASH);
         for (int i = 1; i <= 6; i++) db.update("INSERT INTO Item(id, brand_id, name, category, item_status) VALUES (?,1,?,'상의','A')", i, "셔츠" + i);
         db.update("UPDATE User SET plan_id=1, status_plan='ACTIVE', paid_at=NOW() WHERE id > 1");
     }
@@ -226,16 +226,15 @@ class BusinessRulesDatabaseTest {
     // ---- B3 환급
 
     private Callable<Boolean> refund(MockHttpSession session, String amount) {
-        return () -> mvc.perform(post("/user/mypage/point").with(csrf()).session(session).param("amount", amount).param("bankName", "은행")
-                .param("holder", "예금주").param("accountNumber", "123-456-7890")).andReturn().getFlashMap().containsKey("success");
+        return () -> mvc.perform(post("/user/mypage/point").with(csrf()).session(session).param("amount", amount)).andReturn().getFlashMap().containsKey("success");
     }
 
-    @Test void refundIsStoredWithAccountAndCannotOverdraw() throws Exception {
+    @Test void refundIsStoredAndCannotOverdraw() throws Exception {
         db.update("UPDATE User SET point = 25000 WHERE id=2");
         MockHttpSession user = login("user2");
         assertThat(together(List.of(refund(user, "10000"), refund(user, "10000"), refund(user, "10000")))).isEqualTo(2);
         assertThat(num("SELECT point FROM User WHERE id=2")).isEqualTo(5000);
-        assertThat(num("SELECT COUNT(*) FROM RefundRequest WHERE account_number='123-456-7890' AND status='REQUESTED'")).isEqualTo(2);
+        assertThat(num("SELECT COUNT(*) FROM RefundRequest WHERE status='REQUESTED'")).isEqualTo(2);
         mvc.perform(get("/user/mypage/point").session(user)).andExpect(content().string(containsString("10,000원 · 신청됨")));
     }
 
@@ -244,7 +243,7 @@ class BusinessRulesDatabaseTest {
         MockHttpSession user = login("user2"), admin = login("admin");
         refund(user, "10000").call();
         refund(user, "10000").call();
-        mvc.perform(get("/admin/refunds").session(admin)).andExpect(content().string(containsString("123-456-7890")));
+        mvc.perform(get("/admin/refunds").session(admin)).andExpect(content().string(containsString("/admin/refunds/1/complete")));
         mvc.perform(get("/admin/refunds").session(user)).andExpect(status().isForbidden());
         mvc.perform(post("/admin/refunds/1/complete").with(csrf()).session(user)).andExpect(status().isForbidden());
 
@@ -254,7 +253,6 @@ class BusinessRulesDatabaseTest {
         Callable<Boolean> reject = () -> mvc.perform(post("/admin/refunds/2/reject").with(csrf()).session(admin)).andReturn().getResponse().getStatus() == 302;
         assertThat(together(List.of(reject, reject, reject))).isEqualTo(1);
         assertThat(num("SELECT point FROM User WHERE id=2")).isEqualTo(10000);
-        assertThat(db.queryForList("SELECT DISTINCT account_number FROM RefundRequest", String.class)).containsExactly("********7890");
     }
 
     // ---- B4, B6 화면

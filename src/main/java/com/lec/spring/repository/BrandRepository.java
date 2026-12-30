@@ -24,4 +24,13 @@ public interface BrandRepository {
 
     // is_actived true -> false
     int deactivate(Long id);
+
+    // 관리자 화면용 목록. 승인 대기 중인 브랜드를 먼저 조회
+    List<Brand> findForReview();
+
+    // 대기 중이거나 반려한 브랜드 승인. 이미 승인했으면 0
+    int approve(Long id);
+
+    // 대기 중인 브랜드만 반려. 이미 처리했으면 0
+    int reject(Long id);
 }

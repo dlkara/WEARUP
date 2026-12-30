@@ -14,7 +14,7 @@ public interface RefundService {
     // 관리자 화면용 목록
     List<RefundRequest> findRecent();
 
-    // 계좌로 지급한 뒤 완료 처리
+    // 완료 처리. 데모이므로 실제 지급은 없음
     void complete(Long id);
 
     // 반려하고 포인트 반환

@@ -222,7 +222,7 @@ public class UserController {
 		
 		try {
 			refundService.request(user.getId(), refundForm);
-			redirectAttributes.addFlashAttribute("success", "환급을 신청했습니다. 확인 후 입력한 계좌로 지급됩니다.");
+			redirectAttributes.addFlashAttribute("success", "환급을 신청했습니다. 데모 서비스이므로 실제로 지급되지 않습니다.");
 		} catch (IllegalArgumentException e) {
 			redirectAttributes.addFlashAttribute("error", e.getMessage());
 		}

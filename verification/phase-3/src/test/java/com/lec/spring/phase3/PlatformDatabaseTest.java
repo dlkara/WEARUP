@@ -64,7 +64,7 @@ class PlatformDatabaseTest {
         new ResourceDatabasePopulator(new FileSystemResource("ERD/wearup_ddl.sql")).execute(db.getDataSource());
         db.update("INSERT INTO Authority(id, grade) VALUES (1,'USER'),(2,'BRAND'),(3,'ADMIN')");
         db.update("INSERT INTO User(id, auth_id, username, password, name) VALUES (1,3,'admin',?,'관리자'),(2,1,'alice',?,'앨리스')", HASH, HASH);
-        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num) VALUES (1,2,'B1','brand1',?,'02')", HASH);
+        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num, approval) VALUES (1,2,'B1','brand1',?,'02','APPROVED')", HASH);
         db.update("INSERT INTO Item(id, brand_id, name, category, item_status) VALUES (1,1,'셔츠','상의','A')");
         db.update("INSERT INTO Rental(id, user_id, item_id, return_due_at, status, returned_at) VALUES (1,2,1,NOW(),'RETURNED',NOW())");
         db.update("INSERT INTO Post(id, user_id, content, items) VALUES (1,2,'본문','i')");
@@ -125,7 +125,7 @@ class PlatformDatabaseTest {
         for (String p : List.of("/login", "/register/user", "/register/brand", "/register/kind", "/register/registerOk", "/post/list", "/item/list", "/item/detail/1")) pages.put(p, new MockHttpSession());
         for (String p : List.of("/post/detail/1", "/post/write", "/post/update/1", "/user/mypage/detail", "/user/mypage/update", "/user/mypage/point", "/user/payment")) pages.put(p, alice);
         for (String p : List.of("/brand/list", "/brand/item/write", "/brand/item/detail/1", "/brand/item/update/1", "/brand/mypage/detail", "/brand/mypage/update", "/brand/rental/list", "/brand/delivery/list")) pages.put(p, brand);
-        for (String p : List.of("/admin/users", "/admin/sales", "/admin/refunds")) pages.put(p, admin);
+        for (String p : List.of("/admin/users", "/admin/sales", "/admin/refunds", "/admin/brands")) pages.put(p, admin);
         Set<String> nonces = new HashSet<>();
         for (var page : pages.entrySet()) {
             var response = mvc.perform(get(page.getKey()).session(page.getValue())).andExpect(status().isOk()).andReturn().getResponse();

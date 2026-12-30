@@ -5,11 +5,14 @@ import com.lec.spring.domain.Brand;
 import com.lec.spring.repository.AuthorityRepository;
 import com.lec.spring.repository.BrandRepository;
 import com.lec.spring.repository.ItemRepository;
+import com.lec.spring.security.MutationLog;
 import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.session.SqlSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -90,4 +93,25 @@ public class BrandServiceImpl implements BrandService {
         return brandRepository.deactivate(id); // is_actived = false 처리
     }
 
+    @Override
+    public List<Brand> findForReview() {
+        return brandRepository.findForReview();
+    }
+
+    @Override
+    public void approve(Long id, Long adminId) {
+        requireChanged(brandRepository.approve(id));
+        MutationLog.success("APPROVE", "BRAND", id, adminId);
+    }
+
+    @Override
+    public void reject(Long id, Long adminId) {
+        requireChanged(brandRepository.reject(id));
+        MutationLog.success("REJECT", "BRAND", id, adminId);
+    }
+
+    // - 다른 관리자가 먼저 처리했거나 탈퇴한 브랜드
+    private static void requireChanged(int rows) {
+        if (rows == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "BRAND_ALREADY_PROCESSED");
+    }
 }

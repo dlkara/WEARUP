@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" th:href="@{/css/common.css}">
+	<link rel="stylesheet" th:href="@{/css/admin.css}">
+	<title>WEARUP for Admin</title>
+</head>
+
+<body>
+<!-- 상단 메뉴 -->
+<th:block th:insert="~{common/header::header}"></th:block>
+
+<div class="admin-container">
+	<div class="content-header">
+		<h1 class="content-title">브랜드 승인</h1>
+	</div>
+
+	<div class="table-container">
+		<table class="data-table">
+			<thead>
+			<tr>
+				<th>로고</th>
+				<th>브랜드명</th>
+				<th>계정명</th>
+				<th>전화번호</th>
+				<th>소개</th>
+				<th>상태</th>
+				<th>처리</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="brand : ${brands}">
+				<td><img th:if="${brand.logoFilename}" th:src="@{/upload/brand/{name}(name=${brand.logoFilename})}" alt="로고" class="brand-logo"></td>
+				<td th:text="${brand.name}"></td>
+				<td th:text="${brand.username}"></td>
+				<td th:text="${brand.phoneNum}"></td>
+				<td th:text="${brand.description}"></td>
+				<td th:text="${brand.approvalLabel}"></td>
+				<td class="row-actions">
+					<form th:if="${brand.approval != 'APPROVED'}" th:action="@{/admin/brands/{id}/approve(id=${brand.id})}" method="post"
+						  data-confirm="승인할까요? 바로 로그인해서 상품을 올릴 수 있습니다.">
+						<button type="submit" class="unban-btn">승인</button>
+					</form>
+					<form th:if="${brand.approval == 'PENDING'}" th:action="@{/admin/brands/{id}/reject(id=${brand.id})}" method="post"
+						  data-confirm="가입을 반려할까요?">
+						<button type="submit" class="unban-btn">반려</button>
+					</form>
+				</td>
+			</tr>
+			<tr th:if="${#lists.isEmpty(brands)}" class="no-data">
+				<td colspan="7">가입한 브랜드가 없습니다</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+</body>
+</html>

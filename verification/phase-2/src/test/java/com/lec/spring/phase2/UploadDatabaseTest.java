@@ -81,7 +81,7 @@ class UploadDatabaseTest {
         new ResourceDatabasePopulator(new FileSystemResource("ERD/wearup_ddl.sql")).execute(db.getDataSource());
         db.update("INSERT INTO Authority(id, grade) VALUES (1,'USER'),(2,'BRAND'),(3,'ADMIN')");
         db.update("INSERT INTO User(id, auth_id, username, password, name) VALUES (2,1,'alice',?,'앨리스')", HASH);
-        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num) VALUES (1,2,'B1','brand1',?,'02')", HASH);
+        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num, approval) VALUES (1,2,'B1','brand1',?,'02','APPROVED')", HASH);
     }
 
     private MockHttpSession login(String username) throws Exception { return login(username, "pw"); }
@@ -174,6 +174,7 @@ class UploadDatabaseTest {
         assertThat(stored()).hasSize(1);
         String before = stored().get(0);
 
+        db.update("UPDATE Brand SET approval='APPROVED' WHERE username='fresh'"); // 가입 승인
         MockHttpSession fresh = login("fresh", "password1");
         mvc.perform(multipart("/brand/mypage/update").file(fake("logo")).session(fresh).param("phoneNum", "02-1111-2222").param("description", "d"))
                 .andExpect(redirectedUrl("/brand/mypage/update")).andExpect(flash().attributeExists("error_logo"));

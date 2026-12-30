@@ -75,7 +75,7 @@ class AccountDatabaseTest {
         db.update("INSERT INTO User(id, auth_id, username, password, name) VALUES (1,3,'admin',?,'관리자'),(2,1,'alice',?,'앨리스'),(3,1,'bob',?,'밥')",
                 HASH, HASH, HASH);
         db.update("INSERT INTO User(id, auth_id, username, password, name, provider, provider_id) VALUES (4,1,'kakao_777',?,'소셜','kakao','777')", HASH);
-        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num) VALUES (1,2,'B1','brand1',?,'02'),(2,2,'B2','brand2',?,'02')", HASH, HASH);
+        db.update("INSERT INTO Brand(id, auth_id, name, username, password, phone_num, approval) VALUES (1,2,'B1','brand1',?,'02','APPROVED'),(2,2,'B2','brand2',?,'02','APPROVED')", HASH, HASH);
         db.update("INSERT INTO Post(id, user_id, content, items) VALUES (1,2,'c','i')");
         db.update("INSERT INTO Comment(id, user_id, post_id, content) VALUES (1,2,1,'앨리스 댓글')");
         db.update("INSERT INTO Item(id, brand_id, name, category, item_status, is_available) VALUES (1,1,'I1','top','A',false)");
@@ -188,6 +188,7 @@ class AccountDatabaseTest {
         brandSignup("brand3", "B3").andExpect(redirectedUrl("/register/registerOk"));
         assertThat(one("SELECT id FROM Brand WHERE username='brand3'", Long.class)).isEqualTo(3L);
         assertThat(one("SELECT auth_id FROM User WHERE id=3", Integer.class)).isEqualTo(1);
+        db.update("UPDATE Brand SET approval='APPROVED' WHERE username='brand3'"); // 가입 승인
         mvc.perform(get("/brand/mypage/detail").session(login("brand3", "password1"))).andExpect(status().isOk());
     }
 

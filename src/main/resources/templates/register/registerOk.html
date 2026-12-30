@@ -7,7 +7,7 @@
 </script>
 
 <script th:nonce="${cspNonce}" th:if="${result > 0}" th:inline="javascript">
-	alert("회원가입에 성공했습니다.");
+	alert([[${message ?: '회원가입에 성공했습니다.'}]]);
 	location.href= "/login";
 </script>
 
