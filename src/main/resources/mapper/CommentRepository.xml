@@ -38,6 +38,17 @@
         ORDER BY c.regdate DESC
     </select>
 
+    <!-- 댓글 단건 조회 (작성자 확인용) -->
+    <select id="findById" resultMap="mapComment">
+        SELECT c.id      "c_id",
+               c.post_id "c_post_id",
+               c.content "c_content",
+               c.regdate "c_regdate",
+               c.user_id "u_id"
+        FROM Comment c
+        WHERE c.id = #{id}
+    </select>
+
     <insert id="save" flushCache="true" parameterType="com.lec.spring.domain.Comment" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
         INSERT INTO Comment(user_id, post_id, content)
         VALUES (#{user.id}, #{postId}, #{content})

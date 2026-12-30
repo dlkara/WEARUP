@@ -19,8 +19,6 @@
 		<p class="subheading">WEAR UP TO LEVEL UP</p>
 		
 		<form th:action="@{/user/mypage/update}" th:object="${user}" method="post">
-			<input type="hidden" th:field="*{id}"/>
-			
 			<!-- ✅ 글로벌 에러 메시지 출력 -->
 			<div th:if="${#fields.hasGlobalErrors()}" class="alert alert-error">
 				<p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="field-error"></p>
@@ -39,15 +37,15 @@
 				<div th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="field-error"></div>
 			</div>
 			
-			<!-- 비밀번호 -->
-			<div class="form-group">
+			<!-- 비밀번호 : 소셜 회원은 비밀번호가 없으므로 표시하지 않음 -->
+			<div class="form-group" th:unless="${socialAccount}">
 				<label for="password">비밀번호 *</label>
 				<input type="password" id="password" th:field="*{password}">
 				<div th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error"></div>
 			</div>
 			
 			<!-- 비밀번호 확인 -->
-			<div class="form-group">
+			<div class="form-group" th:unless="${socialAccount}">
 				<label for="rePassword">비밀번호 확인 *</label>
 				<input type="password" id="rePassword" th:field="*{rePassword}">
 				<div th:if="${#fields.hasErrors('rePassword')}" th:errors="*{rePassword}" class="field-error"></div>

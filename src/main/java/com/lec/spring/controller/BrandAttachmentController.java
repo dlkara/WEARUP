@@ -1,6 +1,7 @@
 package com.lec.spring.controller;
 
 import com.lec.spring.domain.BrandAttachment;
+import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.service.BrandAttachmentService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
@@ -23,16 +24,19 @@ public class BrandAttachmentController {
     private String uploadDirBrand;
 
     private final BrandAttachmentService brandAttachmentService;
+    private final ResourceAccess resourceAccess;
 
-    public BrandAttachmentController(BrandAttachmentService brandAttachmentService) {
+    public BrandAttachmentController(BrandAttachmentService brandAttachmentService, ResourceAccess resourceAccess) {
         this.brandAttachmentService = brandAttachmentService;
+        this.resourceAccess = resourceAccess;
     }
 
     // 브랜드 첨부파일 업로드 요청
     @PostMapping("/upload")
     @ResponseBody   // 결과 문자열을 HTTP 응답 본문으로 바로 반환
-    public String upload(@RequestParam("brandId") Long brandId,
-                         @RequestParam("file") MultipartFile file) {
+    public String upload(@RequestParam("file") MultipartFile file) {
+        // - 브랜드 번호는 요청값이 아니라 로그인 정보에서 가져옴
+        Long brandId = resourceAccess.requireBrandId();
         if (file == null || file.isEmpty()) {
             return "파일이 없습니다.";
         }
@@ -68,19 +72,14 @@ public class BrandAttachmentController {
     // 첨부파일 삭제 요청을 처리
     @PostMapping("/delete")
     public String delete(@RequestParam("id") Long id, RedirectAttributes redirectAttributes) {
-        BrandAttachment attachment = brandAttachmentService.findById(id);
-
-        // 파일이 존재하는 경우에만 삭제 처리
-        if (attachment != null) {
-            File file = new File(uploadDirBrand + File.separator + attachment.getFilename());
-            if (file.exists()) {
-                file.delete();
-            }
-            brandAttachmentService.deleteById(id);
-            redirectAttributes.addFlashAttribute("msg", "첨부파일이 삭제되었습니다.");
-        } else {
-            redirectAttributes.addFlashAttribute("msg", "삭제할 파일을 찾을 수 없습니다.");
+        // - 남의 첨부는 403, 없는 첨부는 404. 확인이 끝난 뒤에만 파일 삭제
+        BrandAttachment attachment = resourceAccess.requireBrandAttachmentOwner(id);
+        brandAttachmentService.deleteById(id);
+        File file = new File(uploadDirBrand + File.separator + attachment.getFilename());
+        if (file.exists()) {
+            file.delete();
         }
+        redirectAttributes.addFlashAttribute("msg", "첨부파일이 삭제되었습니다.");
 
         return "redirect:/brand/mypage/update";
     }

@@ -2,6 +2,8 @@ package com.lec.spring.service;
 
 import com.lec.spring.domain.BrandAttachment;
 import com.lec.spring.repository.BrandAttachmentRepository;
+import com.lec.spring.security.MutationLog;
+import com.lec.spring.security.ResourceAccess;
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +14,11 @@ import java.util.List;
 public class BrandAttachmentServiceImpl implements BrandAttachmentService {
 
     private final BrandAttachmentRepository brandAttachmentRepository;
+    private final ResourceAccess resourceAccess;
 
-    public BrandAttachmentServiceImpl(SqlSession sqlSession) {
+    public BrandAttachmentServiceImpl(SqlSession sqlSession, ResourceAccess resourceAccess) {
         this.brandAttachmentRepository = sqlSession.getMapper(BrandAttachmentRepository.class);
+        this.resourceAccess = resourceAccess;
     }
 
     @Override
@@ -33,7 +37,9 @@ public class BrandAttachmentServiceImpl implements BrandAttachmentService {
     }
 
     @Override
-    public void deleteById(Long brandId) {
-        brandAttachmentRepository.deleteById(brandId);
+    public void deleteById(Long id) {
+        BrandAttachment stored = resourceAccess.requireBrandAttachmentOwner(id);
+        brandAttachmentRepository.deleteById(id);
+        MutationLog.success("DELETE", "BRAND_ATTACHMENT", id, stored.getBrandId());
     }
 }

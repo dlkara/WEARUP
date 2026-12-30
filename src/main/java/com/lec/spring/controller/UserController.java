@@ -3,6 +3,7 @@ package com.lec.spring.controller;
 import com.lec.spring.config.PrincipalUserDetails;
 import com.lec.spring.domain.*;
 import com.lec.spring.repository.PlanRepository;
+import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.service.PaymentService;
 import com.lec.spring.service.PostService;
 import com.lec.spring.service.RentalService;
@@ -14,11 +15,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.lec.spring.domain.UserUpdateValidator;
-import org.springframework.web.bind.annotation.InitBinder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,6 +33,7 @@ public class UserController {
 	private final PostService postService;
 	private final UserService userService;
 	private final UserUpdateValidator userUpdateValidator;
+	private final ResourceAccess resourceAccess;
 	
 	public UserController(
 			PlanRepository planRepository,
@@ -41,7 +41,8 @@ public class UserController {
 			RentalService rentalService,
 			PostService postService,
 			UserService userService,
-			UserUpdateValidator userUpdateValidator
+			UserUpdateValidator userUpdateValidator,
+			ResourceAccess resourceAccess
 	) {
 		this.planRepository = planRepository;
 		this.paymentService = paymentService;
@@ -49,13 +50,8 @@ public class UserController {
 		this.postService = postService;
 		this.userService = userService;
 		this.userUpdateValidator = userUpdateValidator;
+		this.resourceAccess = resourceAccess;
 	}
-	
-	@InitBinder("user")
-	public void initBinder(WebDataBinder binder) {
-		binder.addValidators(userUpdateValidator);
-	}
-	
 	
 	@GetMapping("/mypage/detail")
 	public void showMyPage(
@@ -133,23 +129,29 @@ public class UserController {
 	
 	
 	@GetMapping("/mypage/update")
-	public void updateForm(
-			@AuthenticationPrincipal PrincipalUserDetails principal,
-			Model model
-	) {
-		User user = userService.findById(principal.getUser().getId());
-		model.addAttribute("user", user);
+	public void updateForm(Model model) {
+		User stored = userService.findById(resourceAccess.requireUserId());
+		model.addAttribute("user", UserUpdateForm.from(stored));
+		model.addAttribute("socialAccount", stored.hasSocialLogin());
 	}
 	
 	@PostMapping("/mypage/update")
-	public String updateSubmit(@ModelAttribute("user") @Valid User user,
+	public String updateSubmit(@ModelAttribute("user") UserUpdateForm form,
 	                           BindingResult result,
 	                           Model model) {
+		// - 수정 대상은 요청값이 아니라 로그인한 회원으로 고정
+		User stored = userService.findById(resourceAccess.requireUserId());
+		userUpdateValidator.validate(form, result);
+		if (!stored.hasSocialLogin()) {
+			userUpdateValidator.validatePassword(form, result);
+		}
 		if (result.hasErrors()) {
+			form.setUsername(stored.getUsername());
+			model.addAttribute("socialAccount", stored.hasSocialLogin());
 			return "user/mypage/update";
 		}
 		
-		userService.updateUserInfo(user);
+		userService.updateUserInfo(stored.getId(), form);
 		return "redirect:/user/mypage/detail";
 	}
 	

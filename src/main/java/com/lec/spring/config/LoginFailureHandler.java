@@ -1,11 +1,13 @@
 package com.lec.spring.config;
 
+import com.lec.spring.config.oauth.PrincipalOauth2UserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,10 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
 					? (DisabledException) exception
 					: (DisabledException) exception.getCause();
 			errorMsg = de.getMessage();
+		} else if (exception instanceof OAuth2AuthenticationException oauth) {
+			// - 우리가 만든 거부 사유만 표시하고 외부 제공자의 오류 내용은 숨김
+			errorMsg = PrincipalOauth2UserService.ACCOUNT_REJECTED.equals(oauth.getError().getErrorCode())
+					? oauth.getMessage() : "소셜 로그인에 실패했습니다.";
 		}
 		
 		// utf-8 로 인코딩하여 파라미터로 전달
