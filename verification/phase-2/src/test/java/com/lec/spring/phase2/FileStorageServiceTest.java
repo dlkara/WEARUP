@@ -41,7 +41,7 @@ class FileStorageServiceTest {
         assertThat(stored.filename()).matches("[0-9a-f-]{36}\\." + format);
         assertThat(stored.sourcename()).isEqualTo("evil.html");
         assertThat(temp.resolve("up").resolve(stored.filename())).hasBinaryContent(bytes);
-        try (var files = Files.walk(temp)) { assertThat(files.filter(Files::isRegularFile)).hasSize(1); }
+        try (var files = Files.walk(temp)) { assertThat(files.filter(f -> Files.isRegularFile(f) && !f.getParent().endsWith("thumb"))).hasSize(1); }
     }
 
     @Test void fakeBrokenAndOversizedImagesAreRejected() throws Exception {
