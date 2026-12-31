@@ -25,12 +25,20 @@ spring:
       max-file-size: 5MB
       max-request-size: 20MB
 
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
 app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  password-reset:
+    enabled: ${PASSWORD_RESET_ENABLED:true}
+    from: no-reply@localhost
   oauth2:
     enabled: false
   upload:

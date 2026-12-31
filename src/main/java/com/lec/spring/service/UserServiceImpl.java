@@ -9,6 +9,7 @@ import com.lec.spring.repository.AuthorityRepository;
 import com.lec.spring.repository.PaymentRepository;
 import com.lec.spring.repository.PlanRepository;
 import com.lec.spring.repository.UserRepository;
+import com.lec.spring.security.EmailPolicy;
 import com.lec.spring.security.MutationLog;
 import com.lec.spring.security.ResourceAccess;
 import lombok.RequiredArgsConstructor;
@@ -131,7 +132,7 @@ public class UserServiceImpl implements UserService {
     public void updateUserInfo(Long userId, UserUpdateForm form) {
         User user = userRepository.findById(userId);
         user.setName(form.getName());
-        user.setEmail(form.getEmail());
+        user.setEmail(EmailPolicy.normalize(form.getEmail()));
         user.setPhoneNum(form.getPhoneNum());
         user.setZipcode(form.getZipcode());
         user.setAddress(form.getAddress());

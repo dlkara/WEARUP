@@ -148,7 +148,7 @@ public class UserController {
 		if (!stored.hasSocialLogin()) {
 			boolean matches = form.getCurrentPassword() != null
 					&& passwordEncoder.matches(form.getCurrentPassword(), stored.getPassword());
-			userUpdateValidator.validatePassword(form, matches, result);
+			userUpdateValidator.validatePassword(form, stored.getEmail(), matches, result);
 		}
 		if (result.hasErrors()) {
 			form.setUsername(stored.getUsername());

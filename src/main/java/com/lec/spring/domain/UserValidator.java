@@ -1,5 +1,6 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.EmailPolicy;
 import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.security.UsernamePolicy;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,13 +53,8 @@ public class UserValidator implements Validator {
         
         // 이메일 : 값이 비어있으면 통과, 비어있지 않으면 이메일 형식 검증 필요
         String email = user.getEmail();
-        if (email != null && !email.isBlank()) {
-            String trimmedEmail = email.trim();
-            String emailRegex = "^[A-Za-z0-9_.\\-]+@[A-Za-z0-9\\-]+\\.[A-Za-z]{2,6}$";
-            if (!trimmedEmail.matches(emailRegex)) {
-                errors.rejectValue("email", null, "이메일 형식이 아닙니다.");
-            }
-        }
+        String emailError = EmailPolicy.rejectReason(email);
+        if (emailError != null) errors.rejectValue("email", null, emailError);
         
         // 전화번호 : 값이 비어있으면 통과, 비어있지 않으면 숫자와 하이픈(-)만 가능
         String phone = user.getPhoneNum();

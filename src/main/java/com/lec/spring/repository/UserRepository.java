@@ -57,4 +57,5 @@ public interface UserRepository {
     // 28일 이후 plan 업데이트
     void resetPlan();
 
+    int updatePassword(@Param("id") Long id, @Param("password") String password);
 }

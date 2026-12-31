@@ -13,6 +13,7 @@
             b.username "b_username",
             b.password "b_password",
             b.phone_num "b_phone_num",
+            b.email "b_email",
             b.description "b_description",
             b.is_actived "b_is_actived",
             b.approval "b_approval",
@@ -28,6 +29,7 @@
         <result column="b_username" property="username"/>
         <result column="b_password" property="password"/>
         <result column="b_phone_num" property="phoneNum"/>
+        <result column="b_email" property="email"/>
         <result column="b_description" property="description"/>
         <result column="b_is_actived" property="isActived"/>
         <result column="b_approval" property="approval"/>
@@ -44,14 +46,15 @@
 
     <!-- 브랜드 등록 (회원가입). 요청값과 관계없이 승인 대기로 저장 -->
     <insert id="save" flushCache="true" parameterType="com.lec.spring.domain.Brand" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
-        INSERT INTO Brand(auth_id, name, username, password, phone_num, description, is_actived, approval)
-        VALUES (2, #{name}, #{username}, #{password}, #{phoneNum}, #{description}, true, 'PENDING')
+        INSERT INTO Brand(auth_id, name, username, password, phone_num, email, description, is_actived, approval)
+        VALUES (2, #{name}, #{username}, #{password}, #{phoneNum}, #{email}, #{description}, true, 'PENDING')
     </insert>
 
     <!-- 브랜드 정보 수정 -->
     <update id="update" parameterType="com.lec.spring.domain.Brand">
         UPDATE Brand
         SET phone_num = #{phoneNum},
+            email = #{email},
             password = #{password},
             description = #{description}
         WHERE id = #{id}
@@ -62,6 +65,10 @@
         <include refid="SELECT_BASE"/>
           WHERE b.id = #{id}
     </select>
+
+    <update id="updatePassword">
+        UPDATE Brand SET password = #{password} WHERE id = #{id}
+    </update>
 
     <!-- 브랜드 비활성화 (탈퇴 처리) -->
     <update id="deactivate" parameterType="long">

@@ -39,7 +39,7 @@
 			
 			<!-- 비밀번호 : 소셜 회원은 비밀번호가 없으므로 표시하지 않음 -->
 			<div class="form-group" th:unless="${socialAccount}">
-				<label for="currentPassword">현재 비밀번호 (비밀번호를 바꿀 때만 입력)</label>
+				<label for="currentPassword">현재 비밀번호 (비밀번호나 이메일을 바꿀 때만 입력)</label>
 				<input type="password" id="currentPassword" th:field="*{currentPassword}" autocomplete="current-password">
 				<div th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}" class="field-error"></div>
 			</div>

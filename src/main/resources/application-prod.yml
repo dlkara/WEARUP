@@ -75,6 +75,20 @@ spring:
       max-file-size: 5MB
       max-request-size: 20MB
 
+  # - 비밀번호 찾기 메일. MAIL_HOST 등을 지정하고 PASSWORD_RESET_ENABLED=true로 켬
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
   # MyBatis 매퍼(mapper) 파일(*.xml) 위치 설정
 # src/main/resources 이하의 경로 지정
 mybatis:
@@ -83,6 +97,11 @@ mybatis:
     map-underscore-to-camel-case: true
 
 app:
+  # - 메일에 넣는 사이트 주소. 예: https://wearup.example.com
+  base-url: ${APP_BASE_URL:http://localhost}
+  password-reset:
+    enabled: ${PASSWORD_RESET_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@localhost}
   #파일 업로드 경로
   upload:
     path:

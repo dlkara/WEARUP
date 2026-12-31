@@ -1,5 +1,7 @@
 package com.lec.spring.domain;
 
+import com.lec.spring.security.EmailPolicy;
+import java.util.Objects;
 import com.lec.spring.security.PasswordPolicy;
 import com.lec.spring.domain.Brand;
 import org.springframework.stereotype.Component;
@@ -34,6 +36,16 @@ public class BrandMypageValidator implements Validator {
             errors.rejectValue("password", null, passwordError);
         } else if (!password.equals(password2)) {
             errors.rejectValue("password", null, "비밀번호가 일치하지 않습니다.");
+        }
+    }
+
+    // - 이메일을 바꾸면 비밀번호 찾기로 계정을 가져갈 수 있으므로 현재 비밀번호 확인
+    public void validateEmail(String email, String storedEmail, boolean currentPasswordMatches, Errors errors) {
+        String emailError = EmailPolicy.rejectReason(email);
+        if (emailError != null) {
+            errors.rejectValue("email", null, emailError);
+        } else if (!currentPasswordMatches && !Objects.equals(EmailPolicy.normalize(email), storedEmail)) {
+            errors.rejectValue("email", null, "이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.");
         }
     }
 }

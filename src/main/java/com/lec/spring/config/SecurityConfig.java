@@ -17,12 +17,15 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration // 이 클래스는 설정용
 @EnableWebSecurity // Spring Securirty 보안 기능 켬
@@ -48,6 +51,17 @@ public class SecurityConfig {
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public static SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    // - 만료된 세션을 기록에서 제거
+    @Bean
+    public static HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 
     // - 계정 상태는 비밀번호를 확인한 뒤에 검사. 아이디만 아는 사람에게 탈퇴·승인 여부를 알리지 않음
@@ -79,7 +93,7 @@ public class SecurityConfig {
 
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
         // SecurityFilterChanin을 반환: 보안 규칙이 담긴 상자를 만들어서 반환
         // HttpSecurity http: 보안 설정 도구. 어떤 페이지에 누가 들어올 수 있는지 설정
         http
@@ -87,6 +101,9 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex.accessDeniedHandler(new ExpiredPageHandler()))
                 .addFilterBefore(new LoginAttemptFilter(loginAttemptLimiter, loginFailureHandler),
                         UsernamePasswordAuthenticationFilter.class)
+                // - 로그인 수는 제한하지 않고, 비밀번호 재설정 때 로그인된 세션을 끝내기 위해 기록만 함
+                .sessionManagement(session -> session.maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry).expiredUrl("/login?expired"))
                 .authorizeHttpRequests(auth->auth
                         // - 첨부 변경 경로를 먼저 보호하고 상품 조회만 공개
                         .requestMatchers("/item/attachment/**").hasAuthority("BRAND")
@@ -96,7 +113,7 @@ public class SecurityConfig {
                         // 누구나 접근 가능
                         .requestMatchers(
                                 "/", "/error",
-                                "/login", "/register/**",
+                                "/login", "/register/**", "/password/**",
                                 "/css/**", "/js/**", "/images/**", "/upload/**", "/common/**",
                                 "/post/list", "/post/detail/**",
                                 

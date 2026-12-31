@@ -21,6 +21,7 @@ public class Brand {
     private String rePassword;
 
     private String phoneNum;
+    private String email;
 
     private String description;
     private Boolean isActived;
