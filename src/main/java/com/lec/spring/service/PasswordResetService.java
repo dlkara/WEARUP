@@ -31,7 +31,7 @@ import java.util.Map;
 
 /**
  * - 아이디와 이메일이 모두 맞을 때만 메일을 보내되, 화면에는 항상 같은 안내를 표시
- * - 링크는 30분 동안 한 번만 사용 가능
+ * - 링크는 10분 동안 한 번만 사용 가능
  */
 @Slf4j
 @Service
@@ -95,7 +95,7 @@ public class PasswordResetService {
         mail.setFrom(from);
         mail.setTo(stored.strip());
         mail.setSubject("[WearUp] 비밀번호 재설정 안내");
-        mail.setText("아래 주소에서 새 비밀번호를 정해 주세요. 30분 동안 한 번만 사용할 수 있습니다.\n\n"
+        mail.setText("아래 주소에서 새 비밀번호를 정해 주세요. 10분 동안 한 번만 사용할 수 있습니다.\n\n"
                 + baseUrl + "/password/reset?token=" + token
                 + "\n\n직접 요청하지 않았다면 이 메일을 무시해 주세요. 비밀번호는 바뀌지 않습니다.");
         mailSender.send(mail);
