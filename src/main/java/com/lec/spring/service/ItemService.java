@@ -11,7 +11,7 @@ import java.util.Map;
 public interface ItemService {
 
     // 상품 목록 한 페이지 조회. category가 null이면 전체
-    PageResult<Item> list(String category, int page);
+    PageResult<Item> list(String category, String keyword, int page);
 
     // 상품 등록
     void save(Item item);

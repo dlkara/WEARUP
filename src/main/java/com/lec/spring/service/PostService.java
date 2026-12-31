@@ -15,7 +15,7 @@ import java.util.Map;
 public interface PostService {
 	
 	// 글 목록
-	PageResult<Post> list(int page);
+	PageResult<Post> list(String keyword, int page);
 	
 	// 글 작성
 	int write(Post post, Map<String, MultipartFile> files);

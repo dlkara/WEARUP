@@ -23,8 +23,8 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public PageResult<Item> list(String category, int page) {
-        return PageResult.of(page, PAGE_SIZE, (limit, offset) -> itemRepository.findPage(category, limit, offset));
+    public PageResult<Item> list(String category, String keyword, int page) {
+        return PageResult.of(page, PAGE_SIZE, (limit, offset) -> itemRepository.findPage(category, keyword, limit, offset));
     }
 
     @Override

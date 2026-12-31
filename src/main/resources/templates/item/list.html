@@ -120,15 +120,20 @@
 			<h2 class="section-title">상품 목록</h2>
 		</div>
 		
+		<form class="search-form" method="get" th:action="${category == null} ? @{/item/list} : @{/item/category/{c}(c=${category})}">
+			<input type="search" name="q" th:value="${keyword}" maxlength="50" placeholder="상품명 또는 브랜드명" aria-label="상품명 또는 브랜드명">
+			<button type="submit">검색</button>
+		</form>
+		
 		<!-- 카테고리 필터 -->
 		<div class="category-filter">
-			<a href="/item/list" class="category-btn" th:classappend="${category == null} ? 'active' : ''">전체</a>
-			<a href="/item/category/상의" class="category-btn" th:classappend="${category == '상의'} ? 'active' : ''">상의</a>
-			<a href="/item/category/하의" class="category-btn" th:classappend="${category == '하의'} ? 'active' : ''">하의</a>
-			<a href="/item/category/아우터" class="category-btn"
+			<a th:href="${keyword == null} ? @{/item/list} : @{/item/list(q=${keyword})}" class="category-btn" th:classappend="${category == null} ? 'active' : ''">전체</a>
+			<a th:href="${keyword == null} ? @{/item/category/상의} : @{/item/category/상의(q=${keyword})}" class="category-btn" th:classappend="${category == '상의'} ? 'active' : ''">상의</a>
+			<a th:href="${keyword == null} ? @{/item/category/하의} : @{/item/category/하의(q=${keyword})}" class="category-btn" th:classappend="${category == '하의'} ? 'active' : ''">하의</a>
+			<a th:href="${keyword == null} ? @{/item/category/아우터} : @{/item/category/아우터(q=${keyword})}" class="category-btn"
 			   th:classappend="${category == '아우터'} ? 'active' : ''">아우터</a>
-			<a href="/item/category/신발" class="category-btn" th:classappend="${category == '신발'} ? 'active' : ''">신발</a>
-			<a href="/item/category/잡화" class="category-btn" th:classappend="${category == '잡화'} ? 'active' : ''">잡화</a>
+			<a th:href="${keyword == null} ? @{/item/category/신발} : @{/item/category/신발(q=${keyword})}" class="category-btn" th:classappend="${category == '신발'} ? 'active' : ''">신발</a>
+			<a th:href="${keyword == null} ? @{/item/category/잡화} : @{/item/category/잡화(q=${keyword})}" class="category-btn" th:classappend="${category == '잡화'} ? 'active' : ''">잡화</a>
 		</div>
 		
 		<!-- 상품 목록 grid -->
@@ -149,8 +154,9 @@
 				</a>
 			</div>
 		</div>
+		<p class="search-empty" th:if="${keyword != null and items.isEmpty()}">검색 결과가 없습니다.</p>
 		<div class="load-more" th:if="${nextPage != null}">
-			<a data-next-page th:href="${category == null} ? @{/item/list(page=${nextPage})} : @{/item/category/{c}(c=${category},page=${nextPage})}">더 보기</a>
+			<a data-next-page th:href="${category == null} ? @{/item/list(page=${nextPage},q=${keyword})} : @{/item/category/{c}(c=${category},page=${nextPage},q=${keyword})}">더 보기</a>
 		</div>
 	</div>
 </body>

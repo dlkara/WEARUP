@@ -63,8 +63,8 @@ public class PostServiceImpl implements PostService {
 	
 	// 전체 게시글 목록 가져오기
 	@Override
-	public PageResult<Post> list(int page) {
-		return PageResult.of(page, PAGE_SIZE, postRepository::findPage)
+	public PageResult<Post> list(String keyword, int page) {
+		return PageResult.of(page, PAGE_SIZE, (limit, offset) -> postRepository.findPage(keyword, limit, offset))
 				.map(post -> {
 					// 본문 HTML 태그 제거 후 표시
 					post.setContent(Jsoup.parse(post.getContent()).text());

@@ -84,6 +84,11 @@
 
     <select id="findPage" resultMap="mapPost">
         <include refid="SELECT_LIST"/>
+        <!-- 본문의 HTML 태그는 빼고 검색 -->
+        <if test="keyword != null">
+            WHERE INSTR(p.items, #{keyword}) > 0
+               OR INSTR(REGEXP_REPLACE(p.content, '&lt;[^>]*>', ''), #{keyword}) > 0
+        </if>
         ORDER BY p.id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>

@@ -2309,3 +2309,37 @@ hr {
     margin: 24px 0;
     text-align: center;
 }
+
+/* 목록 검색 */
+.search-form {
+    display: flex;
+    gap: 8px;
+    max-width: 420px;
+    margin: 0 0 20px;
+}
+
+.search-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.search-form button {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 6px;
+    background-color: #222;
+    color: #fff;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.search-empty {
+    padding: 40px 0;
+    text-align: center;
+    color: #777;
+}

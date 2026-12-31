@@ -18,6 +18,10 @@
 	
 	<!-- 게시글 렌더링 -->
 	<div class="container my-4">
+		<form class="search-form" method="get" th:action="@{/post/list}">
+			<input type="search" name="q" th:value="${keyword}" maxlength="50" placeholder="본문 또는 상품명" aria-label="본문 또는 상품명">
+			<button type="submit">검색</button>
+		</form>
 		<div class="row g-4" data-page-rows>
 			<div class="col-lg-4 col-md-6 col-sm-6 post-card" th:each="post, stat : ${posts}" th:attr="data-index=${stat.index}">
 				<a th:href="@{'/post/detail/' + ${post.id}}"
@@ -56,8 +60,9 @@
 				</a>
 			</div>
 		</div>
+		<p class="search-empty" th:if="${keyword != null and posts.isEmpty()}">검색 결과가 없습니다.</p>
 		<div class="load-more" th:if="${nextPage != null}">
-			<a data-next-page th:href="@{/post/list(page=${nextPage})}">더 보기</a>
+			<a data-next-page th:href="@{/post/list(page=${nextPage},q=${keyword})}">더 보기</a>
 		</div>
 	</div>
 </body>
