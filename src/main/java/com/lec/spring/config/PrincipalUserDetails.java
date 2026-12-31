@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-public class PrincipalUserDetails implements org.springframework.security.core.userdetails.UserDetails, OAuth2User {
+public class PrincipalUserDetails implements org.springframework.security.core.userdetails.UserDetails, OAuth2User, RejectableAccount {
 
     private final User user;
     private UserService userService;
@@ -39,6 +39,11 @@ public class PrincipalUserDetails implements org.springframework.security.core.u
 		this.attributes = attributes;
 	}
 
+
+	@Override
+	public String getRejectReason() {
+		return "DELETED".equals(user.getStatusAccount()) ? "탈퇴한 계정입니다." : null;
+	}
 
 	@Override
 	public Map<String, Object> getAttributes() {
