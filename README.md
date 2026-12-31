@@ -86,7 +86,7 @@ Application Server: AWS EC2
 
 ![WEARUP ERD](./ERD/wearup.png)
 
-ERD 원본은 [`/ERD/wearup.erd`](./ERD/wearup.erd)에서 확인할 수 있습니다.
+그림의 원본은 [`/ERD/wearup.mmd`](./ERD/wearup.mmd), 실제 테이블 정의는 [`/ERD/wearup_ddl.sql`](./ERD/wearup_ddl.sql)에서 확인할 수 있습니다.
 
 ## Run
 
