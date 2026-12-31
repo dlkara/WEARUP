@@ -112,7 +112,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/comment/list/**").permitAll()
                         // 누구나 접근 가능
                         .requestMatchers(
-                                "/", "/error",
+                                "/", "/error", "/actuator/health",
                                 "/login", "/register/**", "/password/**",
                                 "/css/**", "/js/**", "/images/**", "/upload/**", "/common/**",
                                 "/post/list", "/post/detail/**",

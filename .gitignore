@@ -48,3 +48,9 @@ src/main/resources/application.yml
 .env
 .env.*
 !.env.local.example
+!.env.prod.example
+
+# 운영 설정과 백업
+/deploy/.env.prod
+/deploy/.current
+/deploy/backups/
