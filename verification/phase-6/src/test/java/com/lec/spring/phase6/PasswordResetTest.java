@@ -56,6 +56,13 @@ class PasswordResetTest extends Phase6Test {
         mvc.perform(get("/user/mypage/detail").session(bob)).andExpect(status().isOk());
     }
 
+    @Test void linkStillWorksAfterNineMinutes() throws Exception {
+        forgot("alice", "alice@example.com", ip());
+        String token = mailedToken("alice@example.com");
+        db.update("UPDATE PasswordReset SET created_at=NOW()-INTERVAL 9 MINUTE");
+        reset(token, "new-password", "new-password").andExpect(redirectedUrl("/login?reset"));
+    }
+
     @Test void brandCanResetToo() throws Exception {
         db.update("UPDATE Brand SET email='brand@example.com' WHERE id=1");
         forgot("brand1", "brand@example.com", ip());
@@ -77,7 +84,7 @@ class PasswordResetTest extends Phase6Test {
     @Test void expiredLinkAndTooManyRequestsAreRejected() throws Exception {
         forgot("alice", "alice@example.com", ip());
         String token = mailedToken("alice@example.com");
-        db.update("UPDATE PasswordReset SET created_at=NOW()-INTERVAL 31 MINUTE");
+        db.update("UPDATE PasswordReset SET created_at=NOW()-INTERVAL 11 MINUTE");
         reset(token, "new-password", "new-password").andExpect(content().string(containsString("만료되었거나")));
         db.update("INSERT INTO PasswordReset(user_id, token_hash) VALUES (2,'a'),(2,'b')");
         forgot("alice", "alice@example.com", ip());
