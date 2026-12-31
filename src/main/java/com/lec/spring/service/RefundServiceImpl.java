@@ -20,6 +20,7 @@ public class RefundServiceImpl implements RefundService {
     private final RefundRepository refundRepository;
     private final UserRepository userRepository;
     private final ResourceAccess resourceAccess;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -64,6 +65,11 @@ public class RefundServiceImpl implements RefundService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "REFUND_ALREADY_PROCESSED");
         }
         MutationLog.success(status, "REFUND", id, resourceAccess.requireUserId());
-        return refundRepository.findById(id);
+        RefundRequest refund = refundRepository.findById(id);
+        String amount = String.format("%,d원", refund.getAmount());
+        notificationService.notifyUser(refund.getUserId(), "COMPLETED".equals(status)
+                ? amount + " 환급이 처리되었습니다. (데모, 실제 지급 없음)" : amount + " 환급이 반려되어 포인트를 돌려드렸습니다.",
+                "/user/mypage/point", "REFUND:" + id);
+        return refund;
     }
 }

@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS Authority;
 DROP TABLE IF EXISTS Brand;
 DROP TABLE IF EXISTS Comment;
 DROP TABLE IF EXISTS Item;
+DROP TABLE IF EXISTS Notification;
 DROP TABLE IF EXISTS Payment;
 DROP TABLE IF EXISTS Plan;
 DROP TABLE IF EXISTS Post;
@@ -109,6 +110,22 @@ CREATE TABLE Plan
     count INT                            NOT NULL COMMENT '대여 가능 총 횟수',
     PRIMARY KEY (id)
 );
+
+CREATE TABLE Notification
+(
+    id         INT          NOT NULL AUTO_INCREMENT,
+    user_id    INT          NULL COMMENT '받는 회원. 브랜드가 받으면 NULL',
+    brand_id   INT          NULL COMMENT '받는 브랜드. 회원이 받으면 NULL',
+    message    VARCHAR(300) NOT NULL,
+    link       VARCHAR(100) NOT NULL COMMENT '눌렀을 때 이동할 화면',
+    dedupe_key VARCHAR(50)  NULL COMMENT '같은 일로 두 번 알리지 않기 위한 값',
+    created_at DATETIME     NOT NULL DEFAULT now(),
+    read_at    DATETIME     NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY UK_Notification_dedupe (dedupe_key),
+    CONSTRAINT FK_User_TO_Notification FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Brand_TO_Notification FOREIGN KEY (brand_id) REFERENCES Brand (id) ON DELETE CASCADE
+) COMMENT '회원과 브랜드에게 보여줄 알림';
 
 CREATE TABLE Post
 (

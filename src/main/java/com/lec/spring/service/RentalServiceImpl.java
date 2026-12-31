@@ -21,13 +21,16 @@ public class RentalServiceImpl implements RentalService {
     private final ItemService itemService;
     private final UserRepository userRepository;
     private final ResourceAccess resourceAccess;
+    private final NotificationService notificationService;
 
     @Autowired
-    public RentalServiceImpl(RentalRepository rentalRepository, ItemService itemService, UserRepository userRepository, ResourceAccess resourceAccess) {
+    public RentalServiceImpl(RentalRepository rentalRepository, ItemService itemService, UserRepository userRepository,
+                             ResourceAccess resourceAccess, NotificationService notificationService) {
         this.rentalRepository = rentalRepository;
         this.itemService = itemService;
         this.userRepository = userRepository;
         this.resourceAccess = resourceAccess;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -78,6 +81,10 @@ public class RentalServiceImpl implements RentalService {
                 .build();
         rentalRepository.save(rental);
         MutationLog.success("RENT", "RENTAL", rental.getId(), userId);
+
+        Item item = itemService.detail(itemId);
+        notificationService.notifyBrand(item.getBrand().getId(), item.getName() + " 대여 주문이 들어왔습니다. 배송을 준비해 주세요.",
+                "/brand/delivery/list", "RENT:" + rental.getId());
     }
 
     @Override
@@ -86,10 +93,15 @@ public class RentalServiceImpl implements RentalService {
     }
 
     @Override
+    @Transactional
     public int completeDelivery(Long rentalId) {
-        resourceAccess.requireRentalOwner(rentalId);
+        Rental rental = resourceAccess.requireRentalOwner(rentalId);
         int result = rentalRepository.updateDelivered(rentalId);
-        if (result > 0) MutationLog.success("DELIVER", "RENTAL", rentalId, resourceAccess.requireBrandId());
+        if (result > 0) {
+            MutationLog.success("DELIVER", "RENTAL", rentalId, resourceAccess.requireBrandId());
+            notificationService.notifyUser(rental.getUser().getId(), rental.getItem().getName() + " 배송이 완료되었습니다.",
+                    "/user/mypage/detail", "DELIVERED:" + rentalId);
+        }
         return result;
     }
 }

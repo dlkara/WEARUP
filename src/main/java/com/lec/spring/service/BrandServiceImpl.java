@@ -28,12 +28,15 @@ public class BrandServiceImpl implements BrandService {
     private final AuthorityRepository authorityRepository;
     private final BrandRepository brandRepository;
     private final ItemRepository itemRepository;
+    private final NotificationService notificationService;
 
-    public BrandServiceImpl(PasswordEncoder passwordEncoder, AuthorityRepository authorityRepository, SqlSession sqlSession, ItemRepository itemRepository) {
+    public BrandServiceImpl(PasswordEncoder passwordEncoder, AuthorityRepository authorityRepository, SqlSession sqlSession, ItemRepository itemRepository,
+                            NotificationService notificationService) {
         this.passwordEncoder = passwordEncoder;
         this.authorityRepository = authorityRepository;
         this.brandRepository = sqlSession.getMapper(BrandRepository.class);
         this.itemRepository = itemRepository;
+        this.notificationService = notificationService;
     }
 
     // 브랜드 회원가입 처리
@@ -102,6 +105,7 @@ public class BrandServiceImpl implements BrandService {
     public void approve(Long id, Long adminId) {
         requireChanged(brandRepository.approve(id));
         MutationLog.success("APPROVE", "BRAND", id, adminId);
+        notificationService.notifyBrand(id, "브랜드 가입이 승인되었습니다. 상품을 등록해 보세요.", "/brand/item/write", "APPROVED:" + id);
     }
 
     @Override

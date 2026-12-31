@@ -139,3 +139,23 @@
         color: #ffffff;
     }
 }
+
+/* 알림 메뉴 */
+.notification-link {
+    position: relative;
+}
+
+.notification-count {
+    position: absolute;
+    top: -8px;
+    right: -12px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    box-sizing: border-box;
+    background-color: #d92d20;
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+}

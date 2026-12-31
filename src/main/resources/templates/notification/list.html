@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" th:href="@{/css/common.css}">
+	<title>WEARUP | 알림</title>
+</head>
+<body>
+	<th:block th:insert="~{common/header::header}"></th:block>
+	
+	<main class="notification-container">
+		<h2 class="section-title">알림</h2>
+		<ul class="notification-list" th:unless="${notifications.isEmpty()}">
+			<li th:each="n : ${notifications}" th:classappend="${n.readAt == null} ? 'unread'">
+				<a th:href="@{${n.link}}">
+					<span th:text="${n.message}">알림 내용</span>
+					<time th:text="${#temporals.format(n.createdAt, 'yyyy-MM-dd HH:mm')}">2026-01-01 00:00</time>
+				</a>
+			</li>
+		</ul>
+		<p class="search-empty" th:if="${notifications.isEmpty()}">받은 알림이 없습니다.</p>
+	</main>
+</body>
+</html>

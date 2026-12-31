@@ -2343,3 +2343,37 @@ hr {
     text-align: center;
     color: #777;
 }
+
+/* 알림 */
+.notification-container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.notification-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notification-list a {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 12px;
+    border-bottom: 1px solid #eee;
+    color: #222;
+    text-decoration: none;
+}
+
+.notification-list time {
+    flex-shrink: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.notification-list .unread a {
+    background-color: #f3f6fb;
+    font-weight: 600;
+}
