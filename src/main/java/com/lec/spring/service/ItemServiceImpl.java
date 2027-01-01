@@ -17,9 +17,11 @@ public class ItemServiceImpl implements ItemService {
     private static final int PAGE_SIZE = 9;   // 3개씩 3줄
 
     private final ItemRepository itemRepository;
+    private final ReservationService reservationService;
 
-    public ItemServiceImpl(ItemRepository itemRepository) {
+    public ItemServiceImpl(ItemRepository itemRepository, ReservationService reservationService) {
         this.itemRepository = itemRepository;
+        this.reservationService = reservationService;
     }
 
     @Override
@@ -58,7 +60,10 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public int markAsNotExist(Long id) {
-        return itemRepository.markAsNotExist(id);
+        int updated = itemRepository.markAsNotExist(id);
+        // - 상태 변경이 끝난 뒤 남은 예약 취소 (트랜잭션 밖에서 실행)
+        if (updated > 0) reservationService.cancelAllOfItem(id);
+        return updated;
     }
 
     @Override

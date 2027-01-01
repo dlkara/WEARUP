@@ -32,6 +32,19 @@ public class Reservation {
     private LocalDateTime holdExpiresAt;
     private String cancelReason;
     private LocalDateTime createdAt;
+    // - 화면 표시용 (조인으로 채움). 회원 정보는 브랜드 목록에만 씀
+    private String itemName;
+    private String username;
+
+    // - 사용 중인 대여는 기한이 지나도 오늘부터 정비 기간 2일 동안 계속 막음
+    // - 달력과 대여 판정이 이 한 곳의 규칙을 같이 씀 (SQL의 CASE 식도 같은 규칙)
+    public LocalDate effectiveBlockedUntil(LocalDate today) {
+        if ("IN_USE".equals(status)) {
+            LocalDate floor = today.plusDays(CLEANING_DAYS);
+            return blockedUntil.isAfter(floor) ? blockedUntil : floor;
+        }
+        return blockedUntil;
+    }
 
     // - 시작일부터 7일 대여하고 그 뒤 2일 정비
     public static Reservation startingOn(LocalDate start) {

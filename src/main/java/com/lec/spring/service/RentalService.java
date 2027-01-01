@@ -23,6 +23,9 @@ public interface RentalService {
     // 유저의 현재 대여중인 상품 개수 조회
     int countActiveRentalsByUserId(Long userId);
 
+    // 예약 시작일이 된 확정 예약을 대여로 바꿈 (매분 실행. 한 건씩 독립 처리)
+    void startDueReservations();
+
     // 배송완료 처리
     int completeDelivery(Long rentalId);
 }

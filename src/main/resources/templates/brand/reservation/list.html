@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+    <title>WEARUP for Brand | 예약 관리</title>
+</head>
+
+<body>
+<th:block th:insert="~{common/header::header}"></th:block>
+
+<div class="rental-container">
+    <div class="section-header">
+        <h2 class="section-title">예약 목록</h2>
+        <p class="calendar-summary">확정된 예약을 시작일 순으로 보여 줍니다. 시작일이 되면 자동으로 대여 목록에 올라갑니다.</p>
+    </div>
+
+    <div class="table-container">
+        <table class="rental-table">
+            <thead>
+            <tr>
+                <th style="text-align: center">상품명</th>
+                <th style="text-align: center">회원 아이디</th>
+                <th style="text-align: center">시작일</th>
+                <th style="text-align: center">반납 예정일</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(reservations)}">
+                <td colspan="4" style="text-align: center">예약이 없습니다.</td>
+            </tr>
+            <tr th:each="r : ${reservations}">
+                <td th:text="${r.itemName}"></td>
+                <td th:text="${r.username}"></td>
+                <td th:text="${#temporals.format(r.startDate, 'yyyy-MM-dd')}"></td>
+                <td th:text="${#temporals.format(r.endDate, 'yyyy-MM-dd')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

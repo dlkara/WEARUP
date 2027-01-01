@@ -13,6 +13,7 @@ import com.lec.spring.repository.UserRepository;
 import com.lec.spring.security.MutationLog;
 import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.util.KoreaTime;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -25,9 +26,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
+@Slf4j
 public class RentalServiceImpl implements RentalService {
 
-    private static final String LIMIT_MESSAGE = "대여할 수 없습니다. 구독 기간과 남은 대여 횟수를 확인해 주세요.";
+    private static final String LIMIT_MESSAGE = BookingRules.LIMIT_MESSAGE;
 
     private final RentalRepository rentalRepository;
     private final ReservationRepository reservationRepository;
@@ -79,7 +81,14 @@ public class RentalServiceImpl implements RentalService {
             // - 이미 반납된 건을 다시 보내 현재 대여 중인 상품이 대여 가능으로 바뀌지 않게 함
             if (rentalRepository.updateReturned(rentalId) == 0) return;
             // - 대여 기간이 끝났으니 정비 기간 2일을 더해 막음. 예약이 없는 옛 대여도 허용
-            reservationRepository.finish(rentalId, KoreaTime.today().plusDays(Reservation.CLEANING_DAYS));
+            // - 다음 확정 예약이 정비 기간에 걸리면 그 전날까지만 막음 (예약을 밀어내지 않음)
+            LocalDate today = KoreaTime.today();
+            LocalDate blockedUntil = today.plusDays(Reservation.CLEANING_DAYS);
+            LocalDate nextStart = reservationRepository.findNextStart(itemId, today);
+            if (nextStart != null && nextStart.minusDays(1).isBefore(blockedUntil)) {
+                blockedUntil = nextStart.minusDays(1);
+            }
+            reservationRepository.finish(rentalId, blockedUntil);
             itemService.reopen(itemId);
             MutationLog.success("RETURN", "RENTAL", rentalId, resourceAccess.requireBrandId());
         });
@@ -108,14 +117,9 @@ public class RentalServiceImpl implements RentalService {
 
         // - 대여 기간 7일과 정비 2일을 더한 범위가 겹치는 예약이 있으면 거절
         Reservation blocking = reservationRepository.findBlocking(itemId, today,
-                today.plusDays(Reservation.RENTAL_DAYS + Reservation.CLEANING_DAYS));
+                BookingRules.occupiedUntil(today), today);
         if (blocking != null) {
-            if ("DONE".equals(blocking.getStatus())) {
-                LocalDate available = blocking.getBlockedUntil().plusDays(1);
-                throw new RentalRejectedException("정비 중인 상품입니다. "
-                        + available.format(DateTimeFormatter.ofPattern("M월 d일")) + "부터 대여할 수 있습니다.");
-            }
-            throw new RentalRejectedException("이 기간에는 이미 예약이 있습니다.");
+            throw new RentalRejectedException(BookingRules.blockingMessage(blocking));
         }
 
         // - 이번 주 횟수는 예약 기준으로 다시 셈. 결제 정보가 없으면 한도 0
@@ -159,6 +163,86 @@ public class RentalServiceImpl implements RentalService {
         Item item = itemService.detail(itemId);
         notificationService.notifyBrand(item.getBrand().getId(), item.getName() + " 대여 주문이 들어왔습니다. 배송을 준비해 주세요.",
                 "/brand/delivery/list", "RENT:" + rental.getId());
+    }
+
+    // - 예약 시작일이 된 확정 예약을 대여로 바꿈. 한 건이 실패해도 나머지는 계속 처리
+    @Override
+    public void startDueReservations() {
+        LocalDate today = KoreaTime.today();
+        for (Long reservationId : reservationRepository.findDueIds(today)) {
+            Reservation probe = reservationRepository.findById(reservationId);
+            if (probe == null) continue;
+            try {
+                transactionTemplate.executeWithoutResult(status -> startOne(reservationId, probe.getItemId(),
+                        probe.getUserId(), today));
+            } catch (RuntimeException e) {
+                log.error("event=RESERVATION_START_FAILED reservationId={} reasonCode=START_TRANSACTION_FAILED",
+                        reservationId, e);
+            }
+        }
+    }
+
+    // - 상품과 회원을 잠근 뒤 다시 읽어, 실행이 두 번 겹쳐도 대여는 한 번만 생김
+    private void startOne(Long reservationId, Long itemId, Long userId, LocalDate today) {
+        itemRepository.lockById(itemId);
+        userRepository.lockById(userId);
+
+        Reservation current = reservationRepository.findById(reservationId);
+        if (current == null || !"CONFIRMED".equals(current.getStatus())) return;
+
+        Item item = itemRepository.findById(itemId);
+        String reason = null;
+        if (item == null || !Boolean.TRUE.equals(item.getIsExist())) reason = "ITEM_DELETED";
+        else if (itemRepository.isRented(itemId)) reason = "NOT_RETURNED";
+        else if (today.isAfter(current.getEndDate())) reason = "MISSED";
+        if (reason != null) {
+            reservationRepository.changeStatus(reservationId, "CONFIRMED", "CANCELLED", reason);
+            notifyCancelledAtStart(current, item, reason);
+            return;
+        }
+
+        // - 먼저 사용 중으로 바꿔 이 예약이 이번 주 횟수에 두 번 들어가지 않게 함
+        if (reservationRepository.changeStatus(reservationId, "CONFIRMED", "IN_USE", null) == 0) return;
+        userRepository.syncRentalCnt(userId, reservationService.usedCount(userId, today));
+        // - 계정 정지·구독 만료·횟수 초과는 여기서 0행
+        if (userRepository.useRental(userId) == 0) {
+            reservationRepository.changeStatus(reservationId, "IN_USE", "CANCELLED", "NOT_ELIGIBLE");
+            notifyCancelledAtStart(current, item, "NOT_ELIGIBLE");
+            return;
+        }
+
+        LocalDateTime now = KoreaTime.now();
+        Rental rental = Rental.builder()
+                .user(User.builder().id(userId).build())
+                .item(Item.builder().id(itemId).build())
+                .status("RENTED")
+                .rentedAt(now)
+                .returnDueAt(current.getEndDate().atTime(23, 59, 59))
+                .build();
+        rentalRepository.save(rental);
+        reservationRepository.linkRental(reservationId, rental.getId());
+        // - 상품 중지와 무관하게 확정 예약은 시작됨. 그래서 claim 대신 대여 중 표시만 함
+        itemRepository.markRented(itemId);
+        MutationLog.success("RENT", "RENTAL", rental.getId(), userId);
+        MutationLog.success("START", "RESERVATION", reservationId, userId);
+
+        notificationService.notifyBrand(item.getBrand().getId(), item.getName() + " 대여 주문이 들어왔습니다. 배송을 준비해 주세요.",
+                "/brand/delivery/list", "RENT:" + rental.getId());
+        notificationService.notifyUser(userId, item.getName() + " 예약 대여가 시작되었습니다. 반납 예정일은 "
+                + current.getEndDate().format(DateTimeFormatter.ofPattern("M월 d일")) + "입니다.",
+                "/user/mypage/detail", "STARTED:" + reservationId);
+    }
+
+    // - 시작하지 못한 예약을 취소한 뒤 회원과 브랜드에 알림 (상태 변경은 호출한 쪽에서 함)
+    private void notifyCancelledAtStart(Reservation reservation, Item item, String reason) {
+        notificationService.notifyUser(reservation.getUserId(),
+                "예약이 취소되었습니다. (" + BookingRules.cancelReasonText(reason) + ")",
+                "/user/reservations", "CANCELLED:" + reservation.getId());
+        if (item != null) {
+            notificationService.notifyBrand(item.getBrand().getId(), item.getName() + " 예약이 취소되었습니다. ("
+                    + BookingRules.cancelReasonText(reason) + ")",
+                    "/brand/reservation/list", "CANCEL:" + reservation.getId());
+        }
     }
 
     @Override

@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.lec.spring.domain.User;
+import com.lec.spring.scheduler.RentalScheduler;
 import com.lec.spring.security.MutationLog;
 import com.lec.spring.service.*;
 import com.lec.spring.util.KoreaTime;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -74,6 +76,8 @@ class ReservationBaseTest {
     @Autowired Environment env;
     @Autowired RentalService rentalService;
     @Autowired ReservationService reservationService;
+    // - 매분 도는 시작 작업이 테스트 사이에 끼어들지 않도록 가짜로 바꿈
+    @MockitoBean RentalScheduler rentalScheduler;
 
     // - 회원 1은 관리자, 회원 2~11은 구독 중인 일반 회원(SILVER, 주 3회). 상품 1~6은 모두 대여 가능
     @BeforeEach void seed() {
