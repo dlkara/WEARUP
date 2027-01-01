@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.lec.spring.repository.ReservationRepository">
+
+    <insert id="save" parameterType="com.lec.spring.domain.Reservation" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
+        INSERT INTO Reservation (user_id, item_id, rental_id, start_date, end_date, blocked_until, status,
+                                 hold_expires_at, cancel_reason, created_at)
+        VALUES (#{userId}, #{itemId}, #{rentalId}, #{startDate}, #{endDate}, #{blockedUntil}, #{status},
+                #{holdExpiresAt}, #{cancelReason}, #{createdAt})
+    </insert>
+
+    <!-- 대여 기간이 겹치거나 정비 기간에 걸리는 예약. 정비 중이면 DONE도 포함 -->
+    <select id="findBlocking" resultType="com.lec.spring.domain.Reservation">
+        SELECT id,
+               user_id        AS userId,
+               item_id        AS itemId,
+               rental_id      AS rentalId,
+               start_date     AS startDate,
+               end_date       AS endDate,
+               blocked_until  AS blockedUntil,
+               status,
+               created_at     AS createdAt
+        FROM Reservation
+        WHERE item_id = #{itemId}
+          AND status IN ('HELD', 'CONFIRMED', 'IN_USE', 'DONE')
+          AND start_date &lt;= #{to}
+          AND blocked_until &gt;= #{from}
+        ORDER BY start_date
+        LIMIT 1
+    </select>
+
+    <!-- 사용 중인 예약만 끝냄. 이미 반납된 건은 0행 -->
+    <update id="finish">
+        UPDATE Reservation
+        SET status = 'DONE',
+            blocked_until = #{blockedUntil}
+        WHERE rental_id = #{rentalId}
+          AND status = 'IN_USE'
+    </update>
+
+    <!-- 결제 이후의 대여 내역과 확정된 예약을 주 단위로 셈. 결제 전이면 0 -->
+    <select id="countUsed" resultType="int">
+        SELECT
+            (SELECT COUNT(*)
+             FROM Rental r
+             WHERE r.user_id = #{userId}
+               AND r.rented_at &gt;= #{paidAt}
+               AND DATE(r.rented_at) BETWEEN #{weekStart} AND #{weekEnd})
+          + (SELECT COUNT(*)
+             FROM Reservation v
+             WHERE v.user_id = #{userId}
+               AND v.status = 'CONFIRMED'
+               AND v.created_at &gt;= #{paidAt}
+               AND v.start_date BETWEEN #{weekStart} AND #{weekEnd})
+    </select>
+
+</mapper>

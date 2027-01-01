@@ -27,6 +27,15 @@ public class Item {
     public void setIsAvailable(Boolean isAvailable) {
         this.isAvailable = isAvailable;
     }
+
+    // - 브랜드가 대여를 멈춘 상태. 반납돼도 이 값이 true면 대여 불가로 남음
+    private Boolean isPaused;
+    public Boolean getIsPaused() {
+        return isPaused;
+    }
+    public void setIsPaused(Boolean isPaused) {
+        this.isPaused = isPaused;
+    }
     
     @JsonIgnore
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

@@ -11,7 +11,9 @@ import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.service.PaymentService;
 import com.lec.spring.service.PostService;
 import com.lec.spring.service.RentalService;
+import com.lec.spring.service.ReservationService;
 import com.lec.spring.service.UserService;
+import com.lec.spring.util.KoreaTime;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -40,6 +42,7 @@ public class UserController {
 	private final ResourceAccess resourceAccess;
 	private final PasswordEncoder passwordEncoder;
 	private final RefundService refundService;
+	private final ReservationService reservationService;
 	
 	public UserController(
 			PlanRepository planRepository,
@@ -50,7 +53,8 @@ public class UserController {
 			UserUpdateValidator userUpdateValidator,
 			ResourceAccess resourceAccess,
 			PasswordEncoder passwordEncoder,
-			RefundService refundService
+			RefundService refundService,
+			ReservationService reservationService
 	) {
 		this.planRepository = planRepository;
 		this.paymentService = paymentService;
@@ -61,6 +65,7 @@ public class UserController {
 		this.resourceAccess = resourceAccess;
 		this.passwordEncoder = passwordEncoder;
 		this.refundService = refundService;
+		this.reservationService = reservationService;
 	}
 	
 	@GetMapping("/mypage/detail")
@@ -103,7 +108,8 @@ public class UserController {
 		
 		// 대여할 때마다 -1씩 카운트
 		model.addAttribute("totalCnt", totalCnt);
-		int usedCnt = user.getRentalCnt();
+		// - 이번 주 사용 횟수는 예약 기준으로 셈 (rental_cnt는 스케줄러 주기에 따라 늦을 수 있음)
+		int usedCnt = reservationService.usedCount(id, KoreaTime.today());
 		int remainingCnt = Math.max(totalCnt - usedCnt, 0);
 		
 		model.addAttribute("usedCnt", usedCnt);

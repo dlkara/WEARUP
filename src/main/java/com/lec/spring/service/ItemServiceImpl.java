@@ -62,8 +62,13 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public void setAvailable(Long itemId, boolean isAvailable) {
-        itemRepository.setAvailable(itemId, isAvailable);
+    public void reopen(Long itemId) {
+        itemRepository.reopen(itemId);
+    }
+
+    @Override
+    public boolean isRented(Long itemId) {
+        return itemRepository.isRented(itemId);
     }
 
 

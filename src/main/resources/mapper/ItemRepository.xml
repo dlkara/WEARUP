@@ -11,12 +11,21 @@
     </insert>
 
     <sql id="SELECT_BASE">
+        <!-- 정비 기간을 포함해 오늘 막혀 있는 상품은 대여 불가로 표시 -->
+        <bind name="today" value="@com.lec.spring.util.KoreaTime@today()"/>
         SELECT
             i.id "i_id",
             i.name "i_name",
             i.category "i_category",
             i.description "i_description",
-            i.is_available "i_is_available",
+            (i.is_available AND NOT EXISTS (
+                SELECT 1 FROM Reservation rv
+                WHERE rv.item_id = i.id
+                  AND rv.status IN ('HELD', 'CONFIRMED', 'IN_USE', 'DONE')
+                  AND rv.start_date &lt;= #{today}
+                  AND rv.blocked_until &gt;= #{today}
+            )) "i_is_available",
+            i.is_paused "i_is_paused",
             i.item_status "i_item_status",
             i.is_exist "i_is_exist",
             i.created_at "i_created_at",
@@ -52,6 +61,7 @@
         <result column="i_category" property="category"/>
         <result column="i_description" property="description"/>
         <result column="i_is_available" property="isAvailable"/>
+        <result column="i_is_paused" property="isPaused"/>
         <result column="i_item_status" property="statusItem"/>
         <result column="i_is_exist" property="isExist"/>
         <result column="i_created_at" property="createdAt"/>
@@ -74,8 +84,14 @@
         SET is_available = false
         WHERE id = #{id}
           AND is_available = true
+          AND is_paused = false
           AND is_exist = true
     </update>
+
+    <!-- 상품 행 잠금. 잠금 후 읽어야 동시에 들어온 예약 변경을 놓치지 않음 -->
+    <select id="lockById" resultType="long">
+        SELECT id FROM Item WHERE id = #{id} FOR UPDATE
+    </select>
 
     <!-- 브랜드 ID로 해당 브랜드의 모든 상품 조회 -->
     <select id="findByBrandId" resultMap="mapItem">
@@ -100,13 +116,14 @@
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <!-- 상품 정보 수정. 대여 중인 상품은 요청과 관계없이 대여 불가로 유지 -->
+    <!-- 상품 정보 수정. 대여 중이거나 중지 상태면 요청과 관계없이 대여 불가로 유지 -->
     <update id="update" parameterType="com.lec.spring.domain.Item" flushCache="true">
         UPDATE Item
         SET name = #{name},
             category = #{category},
             description = #{description},
-            is_available = #{isAvailable} AND NOT EXISTS (
+            is_paused = #{isPaused},
+            is_available = NOT #{isPaused} AND NOT EXISTS (
                 SELECT 1 FROM Rental r WHERE r.item_id = Item.id AND r.returned_at IS NULL
             ),
             item_status = #{statusItem},
@@ -122,10 +139,18 @@
         WHERE id = #{id}
     </update>
 
-    <!-- 상품의 사용 가능 여부 지정 -->
-    <update id="setAvailable" parameterType="map">
+    <!-- 반납되지 않은 대여가 있는지 -->
+    <select id="isRented" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM Rental
+        WHERE item_id = #{id}
+          AND returned_at IS NULL
+    </select>
+
+    <!-- 반납 후 대여 가능으로 되돌림. 중지 상태인 상품은 계속 대여 불가 -->
+    <update id="reopen" parameterType="map">
         UPDATE Item
-        SET is_available = #{isAvailable}
+        SET is_available = NOT is_paused
         WHERE id = #{itemId}
     </update>
 

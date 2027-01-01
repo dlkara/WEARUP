@@ -15,6 +15,7 @@ DROP TABLE IF EXISTS Plan;
 DROP TABLE IF EXISTS Post;
 DROP TABLE IF EXISTS RefundRequest;
 DROP TABLE IF EXISTS Rental;
+DROP TABLE IF EXISTS Reservation;
 DROP TABLE IF EXISTS User;
 
 
@@ -87,6 +88,7 @@ CREATE TABLE Item
     category         VARCHAR(20)          NOT NULL,
     description      VARCHAR(1000)        NULL,
     is_available     BOOLEAN              NOT NULL DEFAULT true,
+    is_paused        BOOLEAN              NOT NULL DEFAULT false COMMENT '브랜드가 대여를 중지한 상태',
     item_status      ENUM ('A', 'B', 'C') NOT NULL,
     is_exist         BOOLEAN              NOT NULL DEFAULT true,
     created_at       DATETIME             NOT NULL DEFAULT now(),
@@ -176,6 +178,28 @@ CREATE TABLE Rental
     delivered     BOOLEAN                                NOT NULL DEFAULT false,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE Reservation
+(
+    id            INT                                                                 NOT NULL AUTO_INCREMENT,
+    user_id       INT                                                                 NOT NULL,
+    item_id       INT                                                                 NOT NULL,
+    rental_id     INT                                                                 NULL,
+    start_date    DATE                                                                NOT NULL,
+    end_date      DATE                                                                NOT NULL COMMENT '반납 예정일',
+    blocked_until DATE                                                                NOT NULL COMMENT '정비 기간을 포함해 막히는 마지막 날',
+    status        ENUM ('HELD', 'CONFIRMED', 'IN_USE', 'DONE', 'CANCELLED', 'EXPIRED') NOT NULL,
+    hold_expires_at DATETIME                                                          NULL,
+    cancel_reason VARCHAR(50)                                                         NULL,
+    created_at    DATETIME                                                            NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    UNIQUE KEY UK_Reservation_rental (rental_id),
+    KEY IX_Reservation_item (item_id, start_date),
+    KEY IX_Reservation_user (user_id, start_date),
+    CONSTRAINT FK_User_TO_Reservation FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Item_TO_Reservation FOREIGN KEY (item_id) REFERENCES Item (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Rental_TO_Reservation FOREIGN KEY (rental_id) REFERENCES Rental (id) ON DELETE CASCADE
+) COMMENT '상품 예약과 대여 기간 (정비 기간 포함)';
 
 CREATE TABLE User
 (

@@ -5,9 +5,10 @@
 
 <mapper namespace="com.lec.spring.repository.RentalRepository">
 
+    <!-- 대여 시각과 반납 예정 시각은 Java에서 정함 (예약 기간과 맞추기 위해) -->
     <insert id="save" flushCache="true" parameterType="com.lec.spring.domain.Rental" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
         INSERT INTO Rental (user_id, item_id, rented_at, return_due_at, status, delivered)
-        VALUES (#{user.id}, #{item.id}, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY), #{status}, false)
+        VALUES (#{user.id}, #{item.id}, #{rentedAt}, #{returnDueAt}, #{status}, false)
     </insert>
 
     <sql id="SELECT_BASE">

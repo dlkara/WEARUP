@@ -57,3 +57,35 @@ VALUES
     -- user_id=4의 6월 대여 (아직 반납 전)
     (4, 30, '2025-06-02 15:30:00', '2025-06-09 15:30:00', NULL, 'RENTED')
 ;
+
+-- 대여 중인 상품 예약 (phase7_reservations.sql [4]과 같은 규칙)
+-- - 반납되지 않은 대여마다 사용 중 예약을 하나씩 만들고, 정비 기간 2일을 막음
+INSERT INTO Reservation (user_id, item_id, rental_id, start_date, end_date, blocked_until, status, created_at)
+SELECT ra.user_id,
+       ra.item_id,
+       ra.id,
+       DATE(ra.rented_at),
+       DATE(ra.return_due_at),
+       DATE_ADD(GREATEST(DATE(ra.return_due_at), CURDATE()), INTERVAL 2 DAY),
+       'IN_USE',
+       ra.rented_at
+FROM Rental ra
+WHERE ra.returned_at IS NULL;
+
+-- 대여 중인데 대여 가능으로 남은 상품은 대여 불가 (phase7_reservations.sql [5]과 같은 규칙)
+UPDATE Item i
+SET i.is_available = false
+WHERE i.is_available = true
+  AND EXISTS (SELECT 1 FROM Rental r WHERE r.item_id = i.id AND r.returned_at IS NULL);
+
+-- 대여 중이 아니면서 대여 불가인 상품은 중지 상태 (phase7_reservations.sql [6], [7]과 같은 규칙)
+UPDATE Item i
+SET i.is_paused = true
+WHERE i.is_paused = false
+  AND i.is_available = false
+  AND NOT EXISTS (SELECT 1 FROM Rental r WHERE r.item_id = i.id AND r.returned_at IS NULL);
+
+UPDATE Item
+SET is_available = false
+WHERE is_paused = true
+  AND is_available = true;

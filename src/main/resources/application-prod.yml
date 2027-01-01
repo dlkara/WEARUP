@@ -27,6 +27,9 @@ spring:
     url: jdbc:mysql://${rds.hostname}:${rds.port}/${rds.db.name}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${rds.username}
     password: ${rds.password}
+    hikari:
+      # - DB 서버 시간대와 관계없이 NOW()가 한국 시간이 되도록 연결마다 설정
+      connection-init-sql: SET time_zone = '+09:00'
 
   security:
     #OAuth2 client

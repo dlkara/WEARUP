@@ -93,11 +93,12 @@
             <label for="isAvailable"><strong>대여 가능 여부:</strong></label>
             <select id="isAvailable" name="isAvailable" class="form-select">
                 <option value="true"
-                        th:selected="${item.isAvailable != null and item.isAvailable}">가능</option>
+                        th:selected="${item.isPaused == null or !item.isPaused}">가능</option>
                 <option value="false"
-                        th:selected="${item.isAvailable != null and !item.isAvailable}">불가</option>
+                        th:selected="${item.isPaused != null and item.isPaused}">불가</option>
 
             </select>
+            <p class="text-muted small mb-0" th:if="${rented}">대여 중인 상품입니다. 반납 전까지는 설정과 관계없이 대여 불가로 표시됩니다.</p>
         </div>
 
         <div class="mt-4 d-flex justify-content-between">
