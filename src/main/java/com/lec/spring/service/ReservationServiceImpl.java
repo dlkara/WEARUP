@@ -4,10 +4,12 @@ import com.lec.spring.domain.Item;
 import com.lec.spring.domain.Plan;
 import com.lec.spring.domain.Reservation;
 import com.lec.spring.domain.User;
+import com.lec.spring.domain.Waitlist;
 import com.lec.spring.repository.ItemRepository;
 import com.lec.spring.repository.PlanRepository;
 import com.lec.spring.repository.ReservationRepository;
 import com.lec.spring.repository.UserRepository;
+import com.lec.spring.repository.WaitlistRepository;
 import com.lec.spring.security.MutationLog;
 import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.util.KoreaTime;
@@ -24,8 +26,10 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -40,13 +44,16 @@ public class ReservationServiceImpl implements ReservationService {
     static final String REASON_NOT_RETURNED = "NOT_RETURNED";
     static final String REASON_NOT_ELIGIBLE = "NOT_ELIGIBLE";
     static final String REASON_MISSED = "MISSED";
+    static final String REASON_DECLINED = "DECLINED";
 
     private final ReservationRepository reservationRepository;
+    private final WaitlistRepository waitlistRepository;
     private final UserRepository userRepository;
     private final ItemRepository itemRepository;
     private final PlanRepository planRepository;
     private final ResourceAccess resourceAccess;
     private final NotificationService notificationService;
+    private final WaitlistAllocator waitlistAllocator;
     private final PlatformTransactionManager transactionManager;
 
     @Override
@@ -69,7 +76,7 @@ public class ReservationServiceImpl implements ReservationService {
             throw new RentalRejectedException("오늘 이후 날짜만 예약할 수 있습니다.");
         }
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
-        tx.executeWithoutResult(status -> {
+        LockRetry.run(() -> tx.executeWithoutResult(status -> {
             // - 잠금이 트랜잭션의 첫 문장. 잠근 뒤에 읽어야 동시에 들어온 예약·중지·삭제를 봄
             itemRepository.lockById(itemId);
             userRepository.lockById(userId);
@@ -89,13 +96,13 @@ public class ReservationServiceImpl implements ReservationService {
             if (user.getPlanId() == null || !userRepository.hasActivePlan(userId) || user.getPaidAt() == null) {
                 throw new RentalRejectedException("구독 중인 회원만 예약할 수 있습니다.");
             }
-            LocalDate lastDay = lastSubscriptionDay(user);
+            LocalDate lastDay = BookingRules.lastSubscriptionDay(user);
             if (startDate.isAfter(lastDay)) {
                 throw new RentalRejectedException("구독이 끝나는 " + BookingRules.monthDay(lastDay)
                         + "까지만 예약할 수 있습니다.");
             }
 
-            // - 대여 7일과 정비 2일이 다른 예약과 겹치면 거절
+            // - 대여 7일과 정비 2일이 다른 예약과 겹치면 거절 (차례가 준 임시 예약도 포함)
             Reservation blocking = reservationRepository.findBlocking(itemId, startDate,
                     BookingRules.occupiedUntil(startDate), today);
             if (blocking != null) throw new RentalRejectedException(BookingRules.blockingMessage(blocking));
@@ -119,11 +126,13 @@ public class ReservationServiceImpl implements ReservationService {
             reservation.setCreatedAt(now);
             reservationRepository.save(reservation);
             MutationLog.success("RESERVE", "RESERVATION", reservation.getId(), userId);
+            // - 직접 예약했으니 같은 상품·날짜에 걸어 둔 내 대기는 더 필요 없음
+            waitlistRepository.cancelWaitingOfUserOnDate(userId, itemId, startDate);
 
             notificationService.notifyBrand(item.getBrand().getId(),
                     item.getName() + " " + BookingRules.monthDay(startDate) + " 예약이 들어왔습니다.",
                     "/brand/reservation/list", "RESERVE:" + reservation.getId());
-        });
+        }));
     }
 
     @Override
@@ -136,7 +145,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         Long itemId = stored.getItemId();
         LocalDate today = KoreaTime.today();
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+        LockRetry.run(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             itemRepository.lockById(itemId);
             // - 시작일이 지났거나 이미 취소됐으면 0행. 시작 작업과 동시에 와도 한쪽만 이김
             if (reservationRepository.cancelUpcoming(reservationId, actorId, REASON_USER, today) == 0) {
@@ -149,7 +158,9 @@ public class ReservationServiceImpl implements ReservationService {
                         item.getName() + " 예약이 회원에 의해 취소되었습니다.",
                         "/brand/reservation/list", "CANCEL:" + reservationId);
             }
-        });
+            // - 날짜가 비었으니 다음 대기에 차례를 줌 (같은 트랜잭션)
+            waitlistAllocator.offerNext(itemId);
+        }));
     }
 
     @Override
@@ -160,12 +171,56 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public void cancelAllOfItem(Long itemId) {
+        // - 대기부터 닫아 두면 예약을 취소하는 동안 이 상품의 차례가 새로 나가지 않음
+        closeWaitingEach(waitlistRepository.findWaitingOfItem(itemId), "상품이 삭제됨");
         cancelOpenEach(reservationRepository.findOpenIdsByItem(itemId), REASON_ITEM_DELETED, false);
     }
 
     @Override
     public void cancelAllOfBrand(Long brandId) {
+        closeWaitingEach(waitlistRepository.findWaitingOfBrand(brandId), "브랜드 운영 종료");
         cancelOpenEach(reservationRepository.findOpenIdsByBrand(brandId), REASON_BRAND_CLOSED, false);
+    }
+
+    @Override
+    public void closeWaitingOfUser(Long userId) {
+        // - 탈퇴하는 회원의 대기는 조용히 닫음 (알림 없음)
+        closeWaitingEach(waitlistRepository.findWaitingOfUser(userId), null);
+    }
+
+    @Override
+    public void offerWaiting(Long itemId) {
+        try {
+            LockRetry.run(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                itemRepository.lockById(itemId);
+                waitlistAllocator.offerNext(itemId);
+            }));
+        } catch (RuntimeException e) {
+            // - 실패해도 화면 저장은 성공으로 둠. 매분 작업이 같은 배정을 다시 시도
+            log.error("event=WAIT_OFFER_FAILED itemId={} reasonCode=OFFER_TRANSACTION_FAILED", itemId, e);
+        }
+    }
+
+    // - 한 건이 실패해도 나머지는 계속 닫음. 실패한 번호는 로그에 남김
+    // - notifyReason이 null이면 회원에게 알리지 않음 (탈퇴)
+    private void closeWaitingEach(List<Waitlist> waits, String notifyReason) {
+        for (Waitlist waiting : waits) {
+            try {
+                LockRetry.run(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    // - 상품을 먼저 잠그고 WAITING일 때만 닫음. 차례가 막 나갔으면 0행
+                    itemRepository.lockById(waiting.getItemId());
+                    if (waitlistRepository.changeWaiting(waiting.getId(), "CANCELLED") == 0) return;
+                    if (notifyReason == null) return;
+                    Item item = itemRepository.findById(waiting.getItemId());
+                    notificationService.notifyUser(waiting.getUserId(),
+                            (item == null ? "예약한 상품" : item.getName()) + " 대기가 종료되었습니다. (" + notifyReason + ")",
+                            "/user/reservations", "WAITCLOSED:" + waiting.getId());
+                }));
+            } catch (RuntimeException e) {
+                log.error("event=WAITLIST_CLOSE_FAILED waitlistId={} reasonCode=CLOSE_TRANSACTION_FAILED",
+                        waiting.getId(), e);
+            }
+        }
     }
 
     // - 한 건이 실패해도 나머지는 계속 취소. 실패한 번호는 로그에 남김 (시작 작업과 같은 방식)
@@ -184,24 +239,30 @@ public class ReservationServiceImpl implements ReservationService {
     private void cancelOpenOne(Long reservationId, String reason, boolean notifyBrand) {
         Reservation probe = reservationRepository.findById(reservationId);
         if (probe == null) return;
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+        LockRetry.run(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             itemRepository.lockById(probe.getItemId());
             Reservation current = reservationRepository.findById(reservationId);
             if (current == null) return;
             if (!"HELD".equals(current.getStatus()) && !"CONFIRMED".equals(current.getStatus())) return;
             if (reservationRepository.cancelOpen(reservationId, reason) == 0) return;
             MutationLog.success("CANCEL", "RESERVATION", reservationId, current.getUserId());
+            // - 차례가 왔던 대기(OFFERED)도 함께 끝냄. 확정 예약에는 대기가 없으므로 HELD일 때만 호출
+            // - 확정 예약에 대해 대기 쪽 UPDATE를 보내면 맞는 행이 없어도 잠금을 잡아 다른 대기와 교착될 수 있음
+            boolean wasHeld = "HELD".equals(current.getStatus());
+            if (wasHeld) waitlistAllocator.closeByReservation(reservationId, "CANCELLED");
 
             Item item = itemRepository.findById(current.getItemId());
             notificationService.notifyUser(current.getUserId(),
                     (item == null ? "예약한 상품" : item.getName()) + " 예약이 취소되었습니다. (" + BookingRules.cancelReasonText(reason) + ")",
                     "/user/reservations", "CANCELLED:" + reservationId);
-            if (notifyBrand && item != null) {
+            // - 브랜드는 확정 예약만 본 상태이므로 차례(HELD)가 취소된 경우에는 알리지 않음
+            if (notifyBrand && item != null && "CONFIRMED".equals(current.getStatus())) {
                 notificationService.notifyBrand(item.getBrand().getId(),
                         item.getName() + " 예약이 회원 사정으로 취소되었습니다.",
                         "/brand/reservation/list", "CANCEL:" + reservationId);
             }
-        });
+            waitlistAllocator.offerNext(probe.getItemId());
+        }));
     }
 
     @Override
@@ -221,25 +282,32 @@ public class ReservationServiceImpl implements ReservationService {
             if (!accountClosed && member.getPlanId() != null && member.getPaidAt() != null
                     && userRepository.hasActivePlan(userId)) {
                 subscriber = member;
-                lastDay = lastSubscriptionDay(member);
+                lastDay = BookingRules.lastSubscriptionDay(member);
             }
         }
 
         List<LocalDate> unavailable = new ArrayList<>();
         List<LocalDate> quotaFull = new ArrayList<>();
+        List<LocalDate> waitable = new ArrayList<>();
+        List<LocalDate> waiting = new ArrayList<>();
         boolean closed = Boolean.TRUE.equals(item.getIsPaused()) || !Boolean.TRUE.equals(item.getIsExist());
         if (closed || accountClosed) {
-            // - 중지·삭제 상품이나 정지 계정은 모든 날이 막힘
+            // - 중지·삭제 상품이나 정지 계정은 모든 날이 막힘 (대기도 받지 않음)
             for (LocalDate d = today; !d.isAfter(lastDay); d = d.plusDays(1)) unavailable.add(d);
-            return new Calendar(today, lastDay, unavailable, quotaFull);
+            return new Calendar(today, lastDay, unavailable, quotaFull, waitable, waiting);
         }
 
         // - 오늘 대여는 지금 대여 중이거나 대여 가능 표시가 꺼졌으면 막힘
         boolean todayClosed = !Boolean.TRUE.equals(item.getIsAvailable()) || itemRepository.isRented(itemId);
 
+        // - 내 미결 대기 날짜. 달력에서는 대기 중으로 따로 보이고, 다시 대기를 걸 수 없음
+        Set<LocalDate> myWaiting = new HashSet<>();
+        if (userId != null) myWaiting.addAll(waitlistRepository.findOpenDatesOfUserItem(userId, itemId, today));
+
         // - 한 번의 조회로 범위 안의 막힌 예약 전부 가져와 날짜마다 겹침을 계산
         List<Reservation> blocks = reservationRepository.findBlockingInRange(itemId, today,
                 lastDay.plusDays(BookingRules.SPAN_DAYS), today);
+        LocalDateTime now = KoreaTime.now();
 
         // - 구독 회원의 주간 횟수는 주마다 한 번만 조회
         Map<Long, Integer> weekUsed = new HashMap<>();
@@ -256,16 +324,25 @@ public class ReservationServiceImpl implements ReservationService {
             }
             LocalDate end = BookingRules.occupiedUntil(d);
             boolean overlapped = false;
+            boolean ownBooking = false;
             for (Reservation b : blocks) {
                 if (!b.getStartDate().isAfter(end) && !b.effectiveBlockedUntil(today).isBefore(d)) {
                     overlapped = true;
-                    break;
+                    if (b.getUserId() != null && b.getUserId().equals(userId)) ownBooking = true;
                 }
             }
             if (overlapped) {
                 unavailable.add(d);
+                // - 내가 대기 중인 날이 실제로 막혀 있으면 대기 중으로 표시하고 다시 신청받지 않음
+                if (myWaiting.contains(d)) {
+                    waiting.add(d);
+                    continue;
+                }
+                // - 다른 회원 예약 때문에 막힌 날만 대기를 받음. 내 예약과 겹치면 안 됨. 시작일이 너무 가까우면 안 됨
+                if (!ownBooking && d.isAfter(today) && BookingRules.holdExpiry(now, d) != null) waitable.add(d);
                 continue;
             }
+            // - 대기 중이던 날이 비었으면 보통 날짜로 보임 (예약하면 그 대기는 닫힘). 아래 횟수 판정을 그대로 받음
             // - 상품은 비어 있어도 이번 주 횟수를 다 쓴 구독 회원에게는 막힘. 따로 표시
             if (subscriber != null) {
                 long days = ChronoUnit.DAYS.between(subscriber.getPaidAt().toLocalDate(), d);
@@ -275,7 +352,7 @@ public class ReservationServiceImpl implements ReservationService {
                 if (used >= limit) quotaFull.add(d);
             }
         }
-        return new Calendar(today, lastDay, unavailable, quotaFull);
+        return new Calendar(today, lastDay, unavailable, quotaFull, waitable, waiting);
     }
 
     @Override
@@ -286,11 +363,6 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public List<Reservation> findUpcomingOfBrand(Long brandId) {
         return reservationRepository.findUpcomingOfBrand(brandId);
-    }
-
-    // - 구독 마지막 날: 결제일 포함 28일째 전날 (ACTIVE_PLAN 판정과 같은 기준)
-    static LocalDate lastSubscriptionDay(User user) {
-        return user.getPaidAt().toLocalDate().plusDays(BookingRules.SUBSCRIPTION_LAST_OFFSET);
     }
 
     private ResponseStatusException missing(Long id, Long actorId) {

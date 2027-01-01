@@ -60,6 +60,9 @@
             </div>
 
             <!-- 날짜 선택이나 대여가 거절된 이유 (주문 화면에서 돌아온 경우) -->
+            <div th:if="${msg}" class="alert alert-success">
+                <p th:text="${msg}"></p>
+            </div>
             <div th:if="${rentalError}" class="alert alert-error">
                 <p th:text="${rentalError}">이미 대여 중인 상품입니다.</p>
             </div>
@@ -76,6 +79,12 @@
                 <p class="calendar-summary" id="calendarSummary" role="status">달력을 불러오는 중입니다.</p>
                 <div class="item-calendar" id="itemCalendar" th:attr="data-item-id=${item.id}"></div>
             </section>
+
+            <!-- 대기 신청: 달력에서 "대기 신청" 날짜를 고르면 버튼이 이 폼을 제출 (item-detail.js) -->
+            <form id="waitForm" th:if="${canBook}" method="post" th:action="@{/user/waitlist}" hidden>
+                <input type="hidden" name="itemId" th:value="${item.id}">
+                <input type="hidden" name="startDate" value="">
+            </form>
 
             <!-- 대여·예약 영역: 날짜를 고른 뒤 대여 버튼이 활성화됨 -->
             <div class="rental-action">

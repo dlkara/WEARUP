@@ -50,7 +50,10 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public int update(Item item) {
-        return itemRepository.update(item);
+        int updated = itemRepository.update(item);
+        // - 중지가 풀렸으면 대기 순서대로 차례를 줌 (별도 트랜잭션. 실패해도 저장은 유지)
+        if (updated > 0 && !Boolean.TRUE.equals(item.getIsPaused())) reservationService.offerWaiting(item.getId());
+        return updated;
     }
 
     @Override

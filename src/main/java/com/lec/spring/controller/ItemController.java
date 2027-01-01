@@ -50,7 +50,9 @@ public class ItemController {
                 "today", calendar.today().toString(),
                 "lastDay", calendar.lastDay().toString(),
                 "unavailable", calendar.unavailable().stream().map(LocalDate::toString).toList(),
-                "quotaFull", calendar.quotaFull().stream().map(LocalDate::toString).toList());
+                "quotaFull", calendar.quotaFull().stream().map(LocalDate::toString).toList(),
+                "waitable", calendar.waitable().stream().map(LocalDate::toString).toList(),
+                "waiting", calendar.waiting().stream().map(LocalDate::toString).toList());
     }
 
     // 전체 상품 목록 조회

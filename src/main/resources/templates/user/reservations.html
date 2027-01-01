@@ -6,7 +6,7 @@
     <link rel="stylesheet" th:href="@{/css/common.css}">
     <link rel="stylesheet" th:href="@{/css/login.css}">
     <link rel="stylesheet" th:href="@{/css/calendar.css}">
-    <title>WEARUP | 예약 내역</title>
+    <title>WEARUP | 예약·대기 내역</title>
 </head>
 
 <body>
@@ -14,55 +14,128 @@
 
 <div class="items-container">
     <div class="section-header">
-        <h2 class="section-title">예약 내역</h2>
+        <h2 class="section-title">예약·대기 내역</h2>
     </div>
 
     <div th:if="${msg}" class="alert alert-success"><p th:text="${msg}"></p></div>
     <div th:if="${error}" class="alert alert-error"><p th:text="${error}"></p></div>
 
-    <div class="table-container">
-        <table class="rental-table reservation-table">
-            <thead>
-            <tr>
-                <th>상품명</th>
-                <th>대여 기간</th>
-                <th>상태</th>
-                <th>관리</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(reservations)}">
-                <td colspan="4" style="text-align: center">예약 내역이 없습니다.</td>
-            </tr>
-            <tr th:each="r : ${reservations}">
-                <td th:text="${r.itemName}"></td>
-                <td>
-                    <div th:text="${#temporals.format(r.startDate, 'yyyy-MM-dd')}"></div>
-                    <div th:text="${'~ ' + #temporals.format(r.endDate, 'yyyy-MM-dd')}"></div>
-                </td>
-                <td>
-                    <span th:switch="${r.status}">
-                        <span th:case="'HELD'">확인 중</span>
-                        <span th:case="'CONFIRMED'">예약 확정</span>
-                        <span th:case="'IN_USE'">대여 중</span>
-                        <span th:case="'DONE'">반납 완료</span>
-                        <span th:case="'CANCELLED'">취소됨</span>
-                        <span th:case="*" th:text="${r.status}"></span>
-                    </span>
-                    <div th:if="${r.status == 'CANCELLED' and r.cancelReason != null}"
-                         th:text="${T(com.lec.spring.service.BookingRules).cancelReasonText(r.cancelReason)}"></div>
-                </td>
-                <td>
-                    <form th:if="${r.status == 'CONFIRMED' and r.startDate.isAfter(today)}"
-                          th:action="@{/user/reservations/{id}/cancel(id=${r.id})}" method="post"
-                          data-confirm="예약을 취소할까요?">
-                        <button type="submit" class="cancel-btn reservation-cancel-btn">취소</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <!-- 차례가 온 대기: 수락 시간 안에 수락하거나 거절 -->
+    <section th:if="${!#lists.isEmpty(reservations.?[status == 'HELD'])}" class="reservation-section">
+        <h3 class="section-subtitle">대기 차례가 왔습니다</h3>
+        <div class="table-container">
+            <table class="rental-table reservation-table">
+                <thead>
+                <tr>
+                    <th>상품명</th>
+                    <th>대여 기간</th>
+                    <th>수락 기한</th>
+                    <th>관리</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${reservations.?[status == 'HELD']}">
+                    <td th:text="${r.itemName}"></td>
+                    <td>
+                        <div th:text="${#temporals.format(r.startDate, 'yyyy-MM-dd')}"></div>
+                        <div th:text="${'~ ' + #temporals.format(r.endDate, 'yyyy-MM-dd')}"></div>
+                    </td>
+                    <td th:text="${T(com.lec.spring.service.BookingRules).monthDayTime(r.holdExpiresAt) + '까지'}"></td>
+                    <td class="reservation-actions">
+                        <form th:action="@{/user/reservations/{id}/accept(id=${r.id})}" method="post">
+                            <button type="submit" class="cancel-btn reservation-cancel-btn reservation-accept-btn">수락</button>
+                        </form>
+                        <form th:action="@{/user/reservations/{id}/decline(id=${r.id})}" method="post"
+                              data-confirm="차례를 거절할까요?">
+                            <button type="submit" class="cancel-btn reservation-cancel-btn">거절</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 예약 내역 (차례가 온 건은 위에서 처리) -->
+    <section class="reservation-section">
+        <h3 class="section-subtitle">예약 내역</h3>
+        <div class="table-container">
+            <table class="rental-table reservation-table">
+                <thead>
+                <tr>
+                    <th>상품명</th>
+                    <th>대여 기간</th>
+                    <th>상태</th>
+                    <th>관리</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(reservations.?[status != 'HELD'])}">
+                    <td colspan="4" style="text-align: center">예약 내역이 없습니다.</td>
+                </tr>
+                <tr th:each="r : ${reservations.?[status != 'HELD']}">
+                    <td th:text="${r.itemName}"></td>
+                    <td>
+                        <div th:text="${#temporals.format(r.startDate, 'yyyy-MM-dd')}"></div>
+                        <div th:text="${'~ ' + #temporals.format(r.endDate, 'yyyy-MM-dd')}"></div>
+                    </td>
+                    <td>
+                        <span th:switch="${r.status}">
+                            <span th:case="'CONFIRMED'">예약 확정</span>
+                            <span th:case="'IN_USE'">대여 중</span>
+                            <span th:case="'DONE'">반납 완료</span>
+                            <span th:case="'CANCELLED'">취소됨</span>
+                            <span th:case="'EXPIRED'">수락 시간 지남</span>
+                            <span th:case="*" th:text="${r.status}"></span>
+                        </span>
+                        <div th:if="${r.status == 'CANCELLED' and r.cancelReason != null}"
+                             th:text="${T(com.lec.spring.service.BookingRules).cancelReasonText(r.cancelReason)}"></div>
+                    </td>
+                    <td>
+                        <form th:if="${r.status == 'CONFIRMED' and r.startDate.isAfter(today)}"
+                              th:action="@{/user/reservations/{id}/cancel(id=${r.id})}" method="post"
+                              data-confirm="예약을 취소할까요?">
+                            <button type="submit" class="cancel-btn reservation-cancel-btn">취소</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 대기 중: 같은 날짜 앞에 몇 명이 기다리는지 함께 보여 줌 -->
+    <section th:if="${!#lists.isEmpty(waitlist)}" class="reservation-section">
+        <h3 class="section-subtitle">대기 중</h3>
+        <div class="table-container">
+            <table class="rental-table reservation-table">
+                <thead>
+                <tr>
+                    <th>상품명</th>
+                    <th>대여 기간</th>
+                    <th>대기 현황</th>
+                    <th>관리</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="w : ${waitlist}">
+                    <td th:text="${w.itemName}"></td>
+                    <td>
+                        <div th:text="${#temporals.format(w.startDate, 'yyyy-MM-dd')}"></div>
+                        <div th:text="${'~ ' + #temporals.format(w.startDate.plusDays(7), 'yyyy-MM-dd')}"></div>
+                    </td>
+                    <td th:text="${'같은 날짜 앞 대기 ' + w.ahead + '명'}"></td>
+                    <td>
+                        <form th:action="@{/user/waitlist/{id}/cancel(id=${w.id})}" method="post"
+                              data-confirm="대기를 취소할까요?">
+                            <button type="submit" class="cancel-btn reservation-cancel-btn">취소</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <div class="action-buttons">
         <a th:href="@{/user/mypage/detail}" class="btn-outline">마이페이지로</a>

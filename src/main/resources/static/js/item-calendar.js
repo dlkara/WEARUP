@@ -28,9 +28,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return (date.getUTCMonth() + 1) + "월 " + date.getUTCDate() + "일";
     }
 
-    function setButton(enabled, text, start, isToday) {
+    // - mode: "book"(대여·예약) 또는 "wait"(대기 신청). 대기 신청이면 상세 화면 스크립트가 대기 폼을 제출
+    function setButton(enabled, text, start, isToday, mode) {
         rentBtn.textContent = text;
         if (start) rentBtn.dataset.start = start; else delete rentBtn.dataset.start;
+        if (mode) rentBtn.dataset.mode = mode; else delete rentBtn.dataset.mode;
         rentBtn.classList.toggle("disabled", !enabled);
         rentBtn.setAttribute("aria-disabled", enabled ? "false" : "true");
         rentBtn.dataset.isToday = isToday ? "true" : "false";
@@ -53,6 +55,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const blocked = new Set(data.unavailable);
         // - 상품은 비었지만 이번 주 횟수를 다 쓴 날. 예약됨과 따로 표시
         const quotaFull = new Set(data.quotaFull || []);
+        // - 다른 회원 예약 때문에 막힌 날 중 대기를 걸 수 있는 날, 내가 이미 대기 중인 날
+        const waitable = new Set(data.waitable || []);
+        const waiting = new Set(data.waiting || []);
         const buttons = [];
         let selected = null;
 
@@ -105,7 +110,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 btn.dataset.date = iso;
                 const isBlocked = blocked.has(iso);
                 const isQuotaFull = quotaFull.has(iso);
-                if (isBlocked) {
+                if (waiting.has(iso)) {
+                    btn.setAttribute("aria-label", label(date) + " (대기 중)");
+                    btn.disabled = true;
+                    btn.classList.add("waiting");
+                } else if (waitable.has(iso)) {
+                    btn.setAttribute("aria-label", label(date) + " (예약됨, 대기 신청 가능)");
+                    btn.classList.add("waitable");
+                    btn.addEventListener("click", function () { choose(date, "wait"); });
+                } else if (isBlocked) {
                     btn.setAttribute("aria-label", label(date) + " (선택할 수 없음)");
                     btn.disabled = true;
                     btn.classList.add("blocked");
@@ -115,8 +128,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     btn.classList.add("quota-full");
                 } else {
                     btn.setAttribute("aria-label", label(date) + " (선택 가능)");
+                    // - 처음 선택되는 날은 대여·예약 가능한 첫 날
                     if (!selected) selected = date;
-                    btn.addEventListener("click", function () { choose(date); });
+                    btn.addEventListener("click", function () { choose(date, "book"); });
                 }
                 buttons.push(btn);
                 grid.appendChild(btn);
@@ -126,29 +140,39 @@ document.addEventListener("DOMContentLoaded", function () {
             root.appendChild(wrap);
         });
 
-        // 달력 아래 범례. 횟수 소진은 해당하는 날이 있을 때만
+        // 달력 아래 범례. 횟수 소진·대기 항목은 해당하는 날이 있을 때만
         const legend = document.createElement("div");
         legend.className = "calendar-legend";
         addLegend(legend, "legend-available", "선택 가능");
         addLegend(legend, "legend-blocked", "예약됨");
         if (quotaFull.size > 0) addLegend(legend, "legend-quota-full", "횟수 소진");
+        if (waitable.size > 0) addLegend(legend, "legend-waitable", "대기 가능");
+        if (waiting.size > 0) addLegend(legend, "legend-waiting", "대기 중");
         root.insertAdjacentElement("afterend", legend);
 
         // 고른 날짜 표시와 대여 버튼 갱신
-        function choose(date) {
-            buttons.forEach(function (b) { b.classList.toggle("selected", b.dataset.date === toIso(date)); });
+        function choose(date, mode) {
             const iso = toIso(date);
-            const isToday = iso === data.today;
+            buttons.forEach(function (b) { b.classList.toggle("selected", b.dataset.date === iso); });
             const end = addDays(date, RENTAL_DAYS);
-            summary.textContent = label(date) + " 시작 · " + label(end) + " 반납 예정";
-            setButton(true, isToday ? "대여하기" : "예약하기", iso, isToday);
+            const isToday = iso === data.today;
+            if (mode === "wait") {
+                summary.textContent = label(date) + " 시작 · " + label(end) + " 반납 예정 (대기 신청)";
+                setButton(true, "대기 신청", iso, false, "wait");
+            } else {
+                summary.textContent = label(date) + " 시작 · " + label(end) + " 반납 예정";
+                setButton(true, isToday ? "대여하기" : "예약하기", iso, isToday, "book");
+            }
         }
 
         if (selected) {
-            choose(selected);
+            choose(selected, "book");
+        } else if (waitable.size > 0) {
+            summary.textContent = "예약할 수 있는 날짜가 없습니다. 찬 날짜를 골라 대기를 신청할 수 있습니다.";
+            setButton(false, "날짜를 선택해 주세요", null, false, null);
         } else {
             summary.textContent = "선택할 수 있는 날짜가 없습니다.";
-            setButton(false, "날짜를 선택해 주세요", null, false);
+            setButton(false, "날짜를 선택해 주세요", null, false, null);
         }
     }
 
@@ -164,6 +188,6 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(render)
         .catch(function () {
             summary.textContent = "달력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
-            setButton(false, "날짜를 선택해 주세요", null, false);
+            setButton(false, "날짜를 선택해 주세요", null, false, null);
         });
 });

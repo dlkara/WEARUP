@@ -40,6 +40,7 @@ public class RentalServiceImpl implements RentalService {
     private final PlanRepository planRepository;
     private final ResourceAccess resourceAccess;
     private final NotificationService notificationService;
+    private final WaitlistAllocator waitlistAllocator;
     private final TransactionTemplate transactionTemplate;
 
     @Autowired
@@ -47,7 +48,7 @@ public class RentalServiceImpl implements RentalService {
                              ReservationService reservationService, ItemRepository itemRepository,
                              ItemService itemService, UserRepository userRepository, PlanRepository planRepository,
                              ResourceAccess resourceAccess, NotificationService notificationService,
-                             PlatformTransactionManager transactionManager) {
+                             WaitlistAllocator waitlistAllocator, PlatformTransactionManager transactionManager) {
         this.rentalRepository = rentalRepository;
         this.reservationRepository = reservationRepository;
         this.reservationService = reservationService;
@@ -57,6 +58,7 @@ public class RentalServiceImpl implements RentalService {
         this.planRepository = planRepository;
         this.resourceAccess = resourceAccess;
         this.notificationService = notificationService;
+        this.waitlistAllocator = waitlistAllocator;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -75,7 +77,7 @@ public class RentalServiceImpl implements RentalService {
         // - 상품 번호가 필요해서 트랜잭션 밖에서 권한을 먼저 확인
         Rental rental = resourceAccess.requireRentalOwner(rentalId);
         Long itemId = rental.getItem().getId();
-        transactionTemplate.executeWithoutResult(status -> {
+        LockRetry.run(() -> transactionTemplate.executeWithoutResult(status -> {
             // - 상품을 먼저 잠가 같은 반납 요청이 동시에 와도 한 번만 처리
             itemRepository.lockById(itemId);
             // - 이미 반납된 건을 다시 보내 현재 대여 중인 상품이 대여 가능으로 바뀌지 않게 함
@@ -90,8 +92,10 @@ public class RentalServiceImpl implements RentalService {
             }
             reservationRepository.finish(rentalId, blockedUntil);
             itemService.reopen(itemId);
+            // - 반납으로 비어 난 날짜가 있으면 대기 순서대로 차례를 줌
+            waitlistAllocator.offerNext(itemId);
             MutationLog.success("RETURN", "RENTAL", rentalId, resourceAccess.requireBrandId());
-        });
+        }));
     }
 
     @Override
@@ -173,8 +177,9 @@ public class RentalServiceImpl implements RentalService {
             Reservation probe = reservationRepository.findById(reservationId);
             if (probe == null) continue;
             try {
-                transactionTemplate.executeWithoutResult(status -> startOne(reservationId, probe.getItemId(),
-                        probe.getUserId(), today));
+                // - 상품 잠금에서 교착이 나면 이 예약의 트랜잭션만 처음부터 다시 함
+                LockRetry.run(() -> transactionTemplate.executeWithoutResult(status -> startOne(reservationId,
+                        probe.getItemId(), probe.getUserId(), today)));
             } catch (RuntimeException e) {
                 log.error("event=RESERVATION_START_FAILED reservationId={} reasonCode=START_TRANSACTION_FAILED",
                         reservationId, e);
@@ -198,6 +203,8 @@ public class RentalServiceImpl implements RentalService {
         if (reason != null) {
             reservationRepository.changeStatus(reservationId, "CONFIRMED", "CANCELLED", reason);
             notifyCancelledAtStart(current, item, reason);
+            // - 시작하지 못한 날짜는 비었으니 다음 대기에게
+            waitlistAllocator.offerNext(itemId);
             return;
         }
 
@@ -208,6 +215,7 @@ public class RentalServiceImpl implements RentalService {
         if (userRepository.useRental(userId) == 0) {
             reservationRepository.changeStatus(reservationId, "IN_USE", "CANCELLED", "NOT_ELIGIBLE");
             notifyCancelledAtStart(current, item, "NOT_ELIGIBLE");
+            waitlistAllocator.offerNext(itemId);
             return;
         }
 

@@ -21,6 +21,7 @@
         end_date       AS endDate,
         blocked_until  AS blockedUntil,
         status,
+        hold_expires_at AS holdExpiresAt,
         cancel_reason  AS cancelReason,
         created_at     AS createdAt
     </sql>
@@ -140,6 +141,32 @@
         ORDER BY id
     </select>
 
+    <!-- 정지·탈퇴 회원의 차례(HELD)는 배정 대상이 아니므로 매분 거둠 -->
+    <select id="findHeldUserIdsNotActive" resultType="long">
+        SELECT DISTINCT v.user_id
+        FROM Reservation v
+                 JOIN User u ON v.user_id = u.id
+        WHERE v.status = 'HELD'
+          AND u.status_account &lt;&gt; 'ACTIVE'
+        ORDER BY v.user_id
+    </select>
+
+    <select id="findExpiredHeldIds" resultType="long">
+        SELECT id
+        FROM Reservation
+        WHERE status = 'HELD'
+          AND hold_expires_at &lt;= #{now}
+        ORDER BY id
+    </select>
+
+    <!-- 수락 확정. 생성 시각을 지금으로 해서 이번 주 횟수(확정 예약, 결제 이후)에 들어가게 함 -->
+    <update id="confirmHeld">
+        UPDATE Reservation
+        SET status = 'CONFIRMED', created_at = #{now}
+        WHERE id = #{id}
+          AND status = 'HELD'
+    </update>
+
     <select id="findOpenIdsByItem" resultType="long">
         SELECT id FROM Reservation
         WHERE item_id = #{itemId} AND status IN ('HELD', 'CONFIRMED')
@@ -170,6 +197,7 @@
                v.end_date       AS endDate,
                v.blocked_until  AS blockedUntil,
                v.status,
+               v.hold_expires_at AS holdExpiresAt,
                v.cancel_reason  AS cancelReason,
                v.created_at     AS createdAt,
                i.name           AS itemName

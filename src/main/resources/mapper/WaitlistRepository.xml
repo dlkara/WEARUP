@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.lec.spring.repository.WaitlistRepository">
+
+    <insert id="save" parameterType="com.lec.spring.domain.Waitlist" useGeneratedKeys="true" keyColumn="id" keyProperty="id">
+        INSERT INTO Waitlist (user_id, item_id, start_date, status, reservation_id, created_at)
+        VALUES (#{userId}, #{itemId}, #{startDate}, #{status}, #{reservationId}, #{createdAt})
+    </insert>
+
+    <sql id="COLUMNS">
+        id,
+        user_id        AS userId,
+        item_id        AS itemId,
+        start_date     AS startDate,
+        status,
+        reservation_id AS reservationId,
+        created_at     AS createdAt
+    </sql>
+
+    <select id="findById" resultType="com.lec.spring.domain.Waitlist">
+        SELECT <include refid="COLUMNS"/>
+        FROM Waitlist
+        WHERE id = #{id}
+    </select>
+
+    <!-- 차례 배정 순서: 신청(id) 순. 시작일 이전 날짜만 보는 일은 호출하는 쪽에서 거름 -->
+    <select id="findWaitingOfItem" resultType="com.lec.spring.domain.Waitlist">
+        SELECT <include refid="COLUMNS"/>
+        FROM Waitlist
+        WHERE item_id = #{itemId}
+          AND status = 'WAITING'
+        ORDER BY id
+    </select>
+
+    <select id="findItemIdsWithWaiting" resultType="long">
+        SELECT DISTINCT item_id
+        FROM Waitlist
+        WHERE status = 'WAITING'
+        ORDER BY item_id
+    </select>
+
+    <update id="markOffered">
+        UPDATE Waitlist
+        SET status = 'OFFERED'
+        WHERE id = #{id}
+          AND status = 'WAITING'
+    </update>
+
+    <update id="linkReservation">
+        UPDATE Waitlist
+        SET reservation_id = #{reservationId}
+        WHERE id = #{id}
+          AND status = 'OFFERED'
+    </update>
+
+    <!-- 차례가 온 대기(OFFERED)만 새 상태로. 예약 번호가 같은 한 건 -->
+    <update id="closeByReservation">
+        UPDATE Waitlist
+        SET status = #{status}
+        WHERE reservation_id = #{reservationId}
+          AND status = 'OFFERED'
+    </update>
+
+    <update id="changeWaiting">
+        UPDATE Waitlist
+        SET status = #{toStatus}
+        WHERE id = #{id}
+          AND status = 'WAITING'
+    </update>
+
+    <!-- 시작일이 지난 대기는 더 배정되지 않으므로 한 번에 만료 -->
+    <update id="expireStale">
+        UPDATE Waitlist
+        SET status = 'EXPIRED'
+        WHERE status = 'WAITING'
+          AND start_date &lt;= #{today}
+    </update>
+
+    <select id="countOpenOfUserOnDate" resultType="int">
+        SELECT COUNT(*)
+        FROM Waitlist
+        WHERE user_id = #{userId}
+          AND item_id = #{itemId}
+          AND start_date = #{startDate}
+          AND status IN ('WAITING', 'OFFERED')
+    </select>
+
+    <select id="countOpenOfUser" resultType="int">
+        SELECT COUNT(*)
+        FROM Waitlist
+        WHERE user_id = #{userId}
+          AND status IN ('WAITING', 'OFFERED')
+          AND start_date &gt; #{today}
+    </select>
+
+    <update id="cancelWaitingOfUserOnDate">
+        UPDATE Waitlist
+        SET status = 'CANCELLED'
+        WHERE user_id = #{userId}
+          AND item_id = #{itemId}
+          AND start_date = #{startDate}
+          AND status = 'WAITING'
+    </update>
+
+    <select id="findWaitingOfUser" resultType="com.lec.spring.domain.Waitlist">
+        SELECT <include refid="COLUMNS"/>
+        FROM Waitlist
+        WHERE user_id = #{userId}
+          AND status = 'WAITING'
+        ORDER BY id
+    </select>
+
+    <select id="findWaitingOfBrand" resultType="com.lec.spring.domain.Waitlist">
+        SELECT w.id,
+               w.user_id        AS userId,
+               w.item_id        AS itemId,
+               w.start_date     AS startDate,
+               w.status,
+               w.reservation_id AS reservationId,
+               w.created_at     AS createdAt
+        FROM Waitlist w
+                 JOIN Item i ON w.item_id = i.id
+        WHERE i.brand_id = #{brandId}
+          AND w.status = 'WAITING'
+        ORDER BY w.id
+    </select>
+
+    <select id="findOpenDatesOfUserItem" resultType="java.time.LocalDate">
+        SELECT start_date
+        FROM Waitlist
+        WHERE user_id = #{userId}
+          AND item_id = #{itemId}
+          AND status IN ('WAITING', 'OFFERED')
+          AND start_date &gt; #{today}
+        ORDER BY start_date
+    </select>
+
+    <!-- 회원 화면: 대기 중인 건만 (차례가 온 건은 예약 내역의 HELD로 보임). 같은 날짜 앞 대기 수 포함 -->
+    <select id="findMine" resultType="com.lec.spring.domain.Waitlist">
+        SELECT w.id,
+               w.user_id        AS userId,
+               w.item_id        AS itemId,
+               w.start_date     AS startDate,
+               w.status,
+               w.created_at     AS createdAt,
+               i.name           AS itemName,
+               (SELECT COUNT(*)
+                FROM Waitlist a
+                WHERE a.item_id = w.item_id
+                  AND a.start_date = w.start_date
+                  AND a.status = 'WAITING'
+                  AND a.id &lt; w.id) AS ahead
+        FROM Waitlist w
+                 JOIN Item i ON w.item_id = i.id
+        WHERE w.user_id = #{userId}
+          AND w.status = 'WAITING'
+          AND w.start_date &gt; #{today}
+        ORDER BY w.start_date, w.id
+    </select>
+
+</mapper>

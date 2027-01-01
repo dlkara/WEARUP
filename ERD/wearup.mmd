@@ -15,6 +15,9 @@ erDiagram
     User ||--o{ Rental : "대여"
     User ||--o{ Reservation : "예약"
     Item ||--o{ Reservation : "예약 대상"
+    User ||--o{ Waitlist : "대기"
+    Item ||--o{ Waitlist : "대기 대상"
+    Reservation |o--o| Waitlist : "차례"
     Rental |o--o| Reservation : "대여 기간"
     Item ||--o{ Rental : "대여 대상"
     Authority ||--o{ User : "권한"
@@ -52,6 +55,15 @@ erDiagram
         enum status
         datetime hold_expires_at
         varchar cancel_reason
+        datetime created_at
+    }
+    Waitlist["Waitlist (상품 예약 대기)"] {
+        int id PK
+        int user_id FK
+        int item_id FK
+        date start_date
+        enum status
+        int reservation_id FK,UK
         datetime created_at
     }
     Authority["Authority (권한)"] {
