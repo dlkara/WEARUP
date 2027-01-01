@@ -8,7 +8,7 @@
 2. 홈 폴더에 저장소를 받고 설정을 만든다.
 
    ```bash
-   git clone https://github.com/dlkara/WEARUP.git ~/WEARUP
+   git clone https://github.com/dlkara/WEARUP-secure.git ~/WEARUP
    cd ~/WEARUP
    cp deploy/.env.prod.example deploy/.env.prod
    chmod 600 deploy/.env.prod

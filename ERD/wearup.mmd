@@ -1,0 +1,151 @@
+%% ERD/wearup_ddl.sql 기준. 테이블을 바꾸면 이 파일을 고친 뒤 이미지 다시 생성
+%% mmdc -i ERD/wearup.mmd -o ERD/wearup.png -b white --scale 2
+erDiagram
+    Post ||--o{ Attachment : "이미지"
+    Brand ||--o{ BrandAttachment : "로고"
+    Item ||--o{ ItemAttachment : "이미지"
+    Authority ||--o{ Brand : "권한"
+    User ||--o{ Comment : "작성"
+    Post ||--o{ Comment : "댓글"
+    Brand ||--o{ Item : "등록"
+    User ||--o{ Payment : "결제"
+    Plan ||--o{ Payment : "결제 대상"
+    User ||--o{ Post : "작성"
+    User ||--o{ RefundRequest : "신청"
+    User ||--o{ Rental : "대여"
+    Item ||--o{ Rental : "대여 대상"
+    Authority ||--o{ User : "권한"
+    Plan |o--o{ User : "구독"
+    User |o--o{ Notification : "수신"
+    Brand |o--o{ Notification : "수신"
+    User |o--o{ PasswordReset : "요청"
+    Brand |o--o{ PasswordReset : "요청"
+    Attachment["Attachment (게시글 이미지)"] {
+        int id PK
+        int post_id FK
+        varchar sourcename
+        varchar filename
+    }
+    BrandAttachment["BrandAttachment (브랜드 로고)"] {
+        int id PK
+        int brand_id FK
+        varchar sourcename
+        varchar filename
+    }
+    ItemAttachment["ItemAttachment (상품 이미지)"] {
+        int id PK
+        int item_id FK
+        varchar sourcename
+        varchar filename
+    }
+    Authority["Authority (권한)"] {
+        int id PK
+        enum grade
+    }
+    Brand["Brand (브랜드)"] {
+        int id PK
+        int auth_id FK
+        varchar name UK
+        varchar username UK
+        varchar password
+        varchar phone_num
+        varchar email
+        varchar description
+        boolean is_actived
+        enum approval
+    }
+    Comment["Comment (댓글)"] {
+        int id PK
+        int user_id FK
+        int post_id FK
+        varchar content
+        datetime regdate
+    }
+    Item["Item (상품)"] {
+        int id PK
+        int brand_id FK
+        varchar name
+        varchar category
+        varchar description
+        boolean is_available
+        enum item_status
+        boolean is_exist
+        datetime created_at
+    }
+    Payment["Payment (결제 내역)"] {
+        int id PK
+        int user_id FK
+        int plan_id FK
+        int price
+        datetime paid_at
+    }
+    Plan["Plan (구독 요금제)"] {
+        int id PK
+        enum type
+        int price
+        int count
+    }
+    Notification["Notification (알림)"] {
+        int id PK
+        int user_id FK
+        int brand_id FK
+        varchar message
+        varchar link
+        varchar dedupe_key UK
+        datetime created_at
+        datetime read_at
+    }
+    PasswordReset["PasswordReset (비밀번호 재설정)"] {
+        int id PK
+        int user_id FK
+        int brand_id FK
+        char token_hash UK
+        datetime created_at
+    }
+    Post["Post (게시글)"] {
+        int id PK
+        int user_id FK
+        varchar content
+        varchar items
+        datetime created_at
+        int reward_point
+    }
+    RefundRequest["RefundRequest (환급 신청)"] {
+        int id PK
+        int user_id FK
+        int amount
+        enum status
+        datetime requested_at
+        datetime processed_at
+    }
+    Rental["Rental (대여)"] {
+        int id PK
+        int user_id FK
+        int item_id FK
+        datetime rented_at
+        datetime return_due_at
+        datetime returned_at
+        varchar status
+        boolean delivered
+    }
+    User["User (회원)"] {
+        int id PK
+        int auth_id FK
+        int plan_id FK
+        varchar username UK
+        varchar password
+        varchar name
+        varchar phone_num
+        varchar email
+        int point
+        varchar zipcode
+        varchar address
+        varchar address_detail
+        varchar provider
+        varchar provider_id
+        datetime signed_at
+        datetime paid_at
+        enum status_plan
+        varchar status_account
+        int rental_cnt
+    }
