@@ -149,6 +149,7 @@ public class BrandItemController {
 
         model.addAttribute("item", item);
         model.addAttribute("attachment", attachment);
+        model.addAttribute("rented", itemService.isRented(id));
         return "brand/item/update";
     }
 
@@ -163,6 +164,10 @@ public class BrandItemController {
         // - 다른 브랜드의 상품이면 검증 화면 표시나 이미지 교체 전에 거부
         resourceAccess.requireItemOwner(item.getId());
 
+        // - 대여 가능 선택을 중지 여부로 바꿔 저장. 검증 실패 화면에도 같은 값을 유지
+        // - 대여 중인 상품은 이 값을 바꿔도 반납 전까지 대여 불가
+        item.setIsPaused(Boolean.FALSE.equals(item.getIsAvailable()));
+
         new BrandItemValidator().validate(item, result);
         if (itemImage != null && !itemImage.isEmpty() && !fileStorageService.isImage(itemImage)) {
             model.addAttribute("error_file", FileStorageService.REJECT_MESSAGE);
@@ -175,6 +180,7 @@ public class BrandItemController {
             );
             item.setBrand(principal.getBrand());
             model.addAttribute("item", item);
+            model.addAttribute("rented", itemService.isRented(item.getId()));
 
             List<ItemAttachment> attachments = itemAttachmentService.findByItemId(item.getId());
             if (!attachments.isEmpty()) {

@@ -22,6 +22,9 @@ public interface ItemRepository {
     // 대여 가능한 상품을 대여 중으로 변경
     int claim(Long id);
 
+    // 상품 행을 잠가 같은 상품의 대여·반납을 한 번에 하나만 처리
+    Long lockById(Long id);
+
     // 상품 정보 수정
     int update(Item item);
 
@@ -32,9 +35,11 @@ public interface ItemRepository {
     // 특정 브랜드가 탈퇴하면 모든 상품 is_exist false 처리
     int markAllItemsAsNotExistByBrandId(Long brandId);
 
-    // 상품의 사용 가능 여부 설정
-    // 특정 사용자가 대여를 했을 경우 is_available false, 반납하면 true
-    void setAvailable(@Param("itemId") Long itemId, @Param("isAvailable") boolean isAvailable);
+    // 반납 후 대여 가능 상태로 되돌림. 브랜드가 중지한 상품은 대여 불가로 남음
+    void reopen(@Param("itemId") Long itemId);
+
+    // 반납되지 않은 대여가 있는지
+    boolean isRented(Long id);
 
 }
 

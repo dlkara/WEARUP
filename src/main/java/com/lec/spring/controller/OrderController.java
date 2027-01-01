@@ -7,7 +7,9 @@ import com.lec.spring.repository.PlanRepository;
 import com.lec.spring.service.ItemAttachmentService;
 import com.lec.spring.service.ItemService;
 import com.lec.spring.service.RentalService;
+import com.lec.spring.service.ReservationService;
 import com.lec.spring.service.UserService;
+import com.lec.spring.util.KoreaTime;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,6 +29,7 @@ public class OrderController {
 	private final ItemAttachmentService itemAttachmentService;
 	private final UserService userService;
 	private final PlanRepository planRepository;
+	private final ReservationService reservationService;
 
 	public OrderController(
 			ItemService itemService,
@@ -34,7 +37,8 @@ public class OrderController {
 			RentalService rentalService,
 			ItemAttachmentService itemAttachmentService,
 			UserService userService,
-			PlanRepository planRepository
+			PlanRepository planRepository,
+			ReservationService reservationService
 	) {
 		this.itemService = itemService;
 		this.orderValidator = orderValidator;
@@ -42,6 +46,7 @@ public class OrderController {
 		this.itemAttachmentService = itemAttachmentService;
 		this.userService = userService;
 		this.planRepository = planRepository;
+		this.reservationService = reservationService;
 	}
 
 	@GetMapping("/detail/{id}")
@@ -62,7 +67,8 @@ public class OrderController {
 		model.addAttribute("user", nowUser);
 		
 		// 남은 대여 횟수 및 총 가능 횟수 계산
-		int rentalCnt = nowUser.getRentalCnt() == null ? 0 : nowUser.getRentalCnt();
+		// - 이번 주 사용 횟수는 예약 기준으로 셈 (rental_cnt는 스케줄러 주기에 따라 늦을 수 있음)
+		int rentalCnt = reservationService.usedCount(nowUser.getId(), KoreaTime.today());
 		Plan plan = planRepository.findByPlanId(nowUser.getPlanId());
 		int totalCnt = plan != null ? plan.getCount() : 0;
 		int remainCnt = Math.max(totalCnt - rentalCnt, 0);
@@ -108,7 +114,7 @@ public class OrderController {
 		}
 		
 		// 대여 가능 횟수 검사
-		int rentalCnt = loginUser.getRentalCnt() == null ? 0 : loginUser.getRentalCnt();
+		int rentalCnt = reservationService.usedCount(loginUser.getId(), KoreaTime.today());
 		Plan plan = planRepository.findByPlanId(planId);
 		int totalCnt = plan != null ? plan.getCount() : 0;
 		if (rentalCnt >= totalCnt) {

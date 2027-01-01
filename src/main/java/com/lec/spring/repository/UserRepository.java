@@ -27,6 +27,9 @@ public interface UserRepository {
     // 구독 중이고 남은 횟수가 있을 때만 대여 횟수 증가
     int useRental(Long userId);
 
+    // 이번 주 사용 횟수로 rental_cnt를 맞춤
+    int syncRentalCnt(@Param("id") Long id, @Param("count") int count);
+
     // 같은 회원의 요청을 차례로 처리하기 위한 잠금. 트랜잭션에서 가장 먼저 호출
     Long lockById(Long id);
 

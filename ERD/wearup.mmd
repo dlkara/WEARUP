@@ -13,6 +13,9 @@ erDiagram
     User ||--o{ Post : "작성"
     User ||--o{ RefundRequest : "신청"
     User ||--o{ Rental : "대여"
+    User ||--o{ Reservation : "예약"
+    Item ||--o{ Reservation : "예약 대상"
+    Rental |o--o| Reservation : "대여 기간"
     Item ||--o{ Rental : "대여 대상"
     Authority ||--o{ User : "권한"
     Plan |o--o{ User : "구독"
@@ -37,6 +40,19 @@ erDiagram
         int item_id FK
         varchar sourcename
         varchar filename
+    }
+    Reservation["Reservation (예약·대여 기간)"] {
+        int id PK
+        int user_id FK
+        int item_id FK
+        int rental_id FK,UK
+        date start_date
+        date end_date
+        date blocked_until
+        enum status
+        datetime hold_expires_at
+        varchar cancel_reason
+        datetime created_at
     }
     Authority["Authority (권한)"] {
         int id PK
@@ -68,6 +84,7 @@ erDiagram
         varchar category
         varchar description
         boolean is_available
+        boolean is_paused
         enum item_status
         boolean is_exist
         datetime created_at

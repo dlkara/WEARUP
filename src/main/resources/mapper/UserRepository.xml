@@ -87,6 +87,10 @@
           AND u.rental_cnt &lt; p.count
     </update>
 
+    <update id="syncRentalCnt">
+        UPDATE User SET rental_cnt=#{count} WHERE id=#{id}
+    </update>
+
     <select id="lockById" resultType="long">
         SELECT id FROM User WHERE id = #{id} FOR UPDATE
     </select>

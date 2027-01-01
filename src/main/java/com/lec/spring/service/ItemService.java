@@ -31,6 +31,9 @@ public interface ItemService {
     // 상품 존재하지 않은 상태로 변경 (is_exist =false)
     int markAsNotExist(Long id);
 
-    // 상품 사용 가능 여부 설정
-    void setAvailable(Long itemId, boolean isAvailable);
+    // 반납 후 대여 가능 상태로 되돌림 (중지 상태면 대여 불가 유지)
+    void reopen(Long itemId);
+
+    // 반납되지 않은 대여가 있는지 (대여 중 안내용)
+    boolean isRented(Long itemId);
 }
