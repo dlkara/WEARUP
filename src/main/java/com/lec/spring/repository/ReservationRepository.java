@@ -58,6 +58,15 @@ public interface ReservationRepository {
     List<Long> findOpenIdsByUser(@Param("userId") Long userId);
     List<Long> findOpenIdsByBrand(@Param("brandId") Long brandId);
 
+    // 정지·탈퇴 회원이 아직 HELD로 쥐고 있는 예약의 회원 ID (매분 작업이 거둠)
+    List<Long> findHeldUserIdsNotActive();
+
+    // 차례가 온 예약(HELD) 중 수락 시간이 지난 것의 ID
+    List<Long> findExpiredHeldIds(@Param("now") LocalDateTime now);
+
+    // 수락: HELD를 확정으로 바꾸고 이번 주 횟수에 들어가도록 생성 시각을 다시 찍음. HELD일 때만
+    int confirmHeld(@Param("id") Long id, @Param("now") LocalDateTime now);
+
     // 회원 본인 예약 목록 (최근 시작일 순)
     List<Reservation> findMine(@Param("userId") Long userId);
 

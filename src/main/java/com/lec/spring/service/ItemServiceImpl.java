@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 import com.lec.spring.domain.Item;
 import com.lec.spring.repository.ItemRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -18,10 +20,15 @@ public class ItemServiceImpl implements ItemService {
 
     private final ItemRepository itemRepository;
     private final ReservationService reservationService;
+    private final WaitlistAllocator waitlistAllocator;
+    private final TransactionTemplate transactionTemplate;
 
-    public ItemServiceImpl(ItemRepository itemRepository, ReservationService reservationService) {
+    public ItemServiceImpl(ItemRepository itemRepository, ReservationService reservationService,
+                           WaitlistAllocator waitlistAllocator, PlatformTransactionManager transactionManager) {
         this.itemRepository = itemRepository;
         this.reservationService = reservationService;
+        this.waitlistAllocator = waitlistAllocator;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -50,7 +57,14 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public int update(Item item) {
-        return itemRepository.update(item);
+        // - 저장과 차례 배정을 한 트랜잭션으로 묶음. 나눠 두면 중지가 풀린 뒤 배정 전에 다른 회원이 같은 날짜를 먼저 잡을 수 있음
+        // - 상품 잠금이 첫 문장. 예약·취소와 순서가 정해짐. 배정이 실패하면 저장도 함께 취소되어 중지 상태가 남음
+        return LockRetry.run(() -> transactionTemplate.execute(status -> {
+            itemRepository.lockById(item.getId());
+            int updated = itemRepository.update(item);
+            if (updated > 0 && !Boolean.TRUE.equals(item.getIsPaused())) waitlistAllocator.offerNext(item.getId());
+            return updated;
+        }));
     }
 
     @Override

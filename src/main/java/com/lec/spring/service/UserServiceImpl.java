@@ -181,6 +181,8 @@ public class UserServiceImpl implements UserService {
                 throw new RentalRejectedException("대여 중인 아이템이 있어 탈퇴할 수 없습니다.");
             }
         });
+        // - 탈퇴한 회원의 대기를 먼저 닫아 두면, 그 사이 이 회원에게 새 차례가 나가지 않음
+        reservationService.closeWaitingOfUser(userId);
         // - 탈퇴한 회원의 아직 끝나지 않은 예약 취소 (탈퇴가 커밋된 뒤)
         reservationService.cancelAllOfUser(userId);
     }

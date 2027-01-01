@@ -38,7 +38,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // 조건 4: 구독 사용자 → 고른 날짜로 대여(오늘)·예약(이후) 화면 이동
+            // 조건 4: 다른 회원 예약으로 막힌 날을 고른 경우 대기 신청 (폼 제출, 대여 화면으로 가지 않음)
+            if (this.dataset.mode === "wait") {
+                const waitForm = document.getElementById("waitForm");
+                if (!waitForm) return;
+                waitForm.elements.startDate.value = startDate;
+                waitForm.submit();
+                return;
+            }
+
+            // 조건 5: 구독 사용자 → 고른 날짜로 대여(오늘)·예약(이후) 화면 이동
             window.location.href = "/order/detail/" + itemId + "?startDate=" + encodeURIComponent(startDate);
         });
     }

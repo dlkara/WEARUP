@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS RefundRequest;
 DROP TABLE IF EXISTS Rental;
 DROP TABLE IF EXISTS Reservation;
 DROP TABLE IF EXISTS User;
+DROP TABLE IF EXISTS Waitlist;
 
 
 CREATE TABLE Attachment
@@ -224,6 +225,24 @@ CREATE TABLE User
     rental_cnt     INT                                    NOT NULL DEFAULT 0 COMMENT '이번주에 대여한 횟수',
     PRIMARY KEY (id)
 );
+
+CREATE TABLE Waitlist
+(
+    id             INT                                                                  NOT NULL AUTO_INCREMENT,
+    user_id        INT                                                                  NOT NULL,
+    item_id        INT                                                                  NOT NULL,
+    start_date     DATE                                                                 NOT NULL,
+    status         ENUM ('WAITING', 'OFFERED', 'ACCEPTED', 'EXPIRED', 'CANCELLED')      NOT NULL,
+    reservation_id INT                                                                  NULL,
+    created_at     DATETIME                                                             NOT NULL DEFAULT now(),
+    PRIMARY KEY (id),
+    UNIQUE KEY UK_Waitlist_reservation (reservation_id),
+    KEY IX_Waitlist_item (item_id, status, id),
+    KEY IX_Waitlist_user (user_id, status),
+    CONSTRAINT FK_User_TO_Waitlist FOREIGN KEY (user_id) REFERENCES User (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Item_TO_Waitlist FOREIGN KEY (item_id) REFERENCES Item (id) ON DELETE CASCADE,
+    CONSTRAINT FK_Reservation_TO_Waitlist FOREIGN KEY (reservation_id) REFERENCES Reservation (id) ON DELETE CASCADE
+) COMMENT '상품 예약 대기 순서';
 
 ALTER TABLE Attachment
     ADD CONSTRAINT FK_Post_TO_Attachment

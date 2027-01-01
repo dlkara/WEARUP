@@ -14,6 +14,7 @@ import com.lec.spring.service.RentalRejectedException;
 import com.lec.spring.service.RentalService;
 import com.lec.spring.service.ReservationService;
 import com.lec.spring.service.UserService;
+import com.lec.spring.service.WaitlistService;
 import com.lec.spring.util.KoreaTime;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -44,6 +45,7 @@ public class UserController {
 	private final PasswordEncoder passwordEncoder;
 	private final RefundService refundService;
 	private final ReservationService reservationService;
+	private final WaitlistService waitlistService;
 	
 	public UserController(
 			PlanRepository planRepository,
@@ -55,7 +57,8 @@ public class UserController {
 			ResourceAccess resourceAccess,
 			PasswordEncoder passwordEncoder,
 			RefundService refundService,
-			ReservationService reservationService
+			ReservationService reservationService,
+			WaitlistService waitlistService
 	) {
 		this.planRepository = planRepository;
 		this.paymentService = paymentService;
@@ -67,6 +70,7 @@ public class UserController {
 		this.passwordEncoder = passwordEncoder;
 		this.refundService = refundService;
 		this.reservationService = reservationService;
+		this.waitlistService = waitlistService;
 	}
 	
 	@GetMapping("/mypage/detail")
@@ -127,6 +131,7 @@ public class UserController {
 	public String myReservations(Model model) {
 		Long userId = resourceAccess.requireUserId();
 		model.addAttribute("reservations", reservationService.findMine(userId));
+		model.addAttribute("waitlist", waitlistService.findMine(userId));
 		model.addAttribute("today", KoreaTime.today());
 		return "user/reservations";
 	}
