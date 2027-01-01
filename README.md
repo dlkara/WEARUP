@@ -1,3 +1,5 @@
+<img src="./docs/banner.png" width="100%" alt="WearUp 배너: 의류 구독과 대여 서비스" />
+
 # WEARUP
 
 > 지속 가능한 패션 소비를 위한 의류 구독·렌탈 웹 서비스
