@@ -12,24 +12,66 @@
                 #{holdExpiresAt}, #{cancelReason}, #{createdAt})
     </insert>
 
-    <!-- 대여 기간이 겹치거나 정비 기간에 걸리는 예약. 정비 중이면 DONE도 포함 -->
+    <sql id="COLUMNS">
+        id,
+        user_id        AS userId,
+        item_id        AS itemId,
+        rental_id      AS rentalId,
+        start_date     AS startDate,
+        end_date       AS endDate,
+        blocked_until  AS blockedUntil,
+        status,
+        cancel_reason  AS cancelReason,
+        created_at     AS createdAt
+    </sql>
+
+    <!--
+      막힌 예약 판정 식. 사용 중인 예약은 오늘 기준 정비 2일(오늘+2)까지 막힘.
+      자바의 Reservation.effectiveBlockedUntil과 같은 규칙이어야 함.
+    -->
+    <sql id="BLOCK_UNTIL">
+        CASE WHEN status = 'IN_USE'
+             THEN GREATEST(blocked_until, DATE_ADD(#{today}, INTERVAL 2 DAY))
+             ELSE blocked_until
+        END
+    </sql>
+
+    <select id="findById" resultType="com.lec.spring.domain.Reservation">
+        SELECT <include refid="COLUMNS"/>
+        FROM Reservation
+        WHERE id = #{id}
+    </select>
+
+    <!-- 대여 기간이 겹치거나 정비 기간에 걸리는 예약 중 가장 이른 것 하나. 정비 중이면 DONE도 포함 -->
     <select id="findBlocking" resultType="com.lec.spring.domain.Reservation">
-        SELECT id,
-               user_id        AS userId,
-               item_id        AS itemId,
-               rental_id      AS rentalId,
-               start_date     AS startDate,
-               end_date       AS endDate,
-               blocked_until  AS blockedUntil,
-               status,
-               created_at     AS createdAt
+        SELECT <include refid="COLUMNS"/>
         FROM Reservation
         WHERE item_id = #{itemId}
           AND status IN ('HELD', 'CONFIRMED', 'IN_USE', 'DONE')
           AND start_date &lt;= #{to}
-          AND blocked_until &gt;= #{from}
+          AND <include refid="BLOCK_UNTIL"/> &gt;= #{from}
         ORDER BY start_date
         LIMIT 1
+    </select>
+
+    <!-- 달력용: 범위와 겹치는 막힌 예약 전부 한 번에 -->
+    <select id="findBlockingInRange" resultType="com.lec.spring.domain.Reservation">
+        SELECT <include refid="COLUMNS"/>
+        FROM Reservation
+        WHERE item_id = #{itemId}
+          AND status IN ('HELD', 'CONFIRMED', 'IN_USE', 'DONE')
+          AND start_date &lt;= #{to}
+          AND (blocked_until &gt;= #{from} OR status = 'IN_USE')
+        ORDER BY start_date
+    </select>
+
+    <!-- 반납 후 정비 기간을 정할 때 쓰는 다음 예약 시작일 -->
+    <select id="findNextStart" resultType="java.time.LocalDate">
+        SELECT MIN(start_date)
+        FROM Reservation
+        WHERE item_id = #{itemId}
+          AND status IN ('HELD', 'CONFIRMED')
+          AND start_date &gt; #{today}
     </select>
 
     <!-- 사용 중인 예약만 끝냄. 이미 반납된 건은 0행 -->
@@ -55,6 +97,104 @@
                AND v.status = 'CONFIRMED'
                AND v.created_at &gt;= #{paidAt}
                AND v.start_date BETWEEN #{weekStart} AND #{weekEnd})
+    </select>
+
+    <!-- 확정 예약 취소: 본인 것이고 아직 시작 전일 때만 -->
+    <update id="cancelUpcoming">
+        UPDATE Reservation
+        SET status = 'CANCELLED', cancel_reason = #{reason}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND status = 'CONFIRMED'
+          AND start_date &gt; #{today}
+    </update>
+
+    <!-- 아직 끝나지 않은 예약 취소 (HELD/CONFIRMED) -->
+    <update id="cancelOpen">
+        UPDATE Reservation
+        SET status = 'CANCELLED', cancel_reason = #{reason}
+        WHERE id = #{id}
+          AND status IN ('HELD', 'CONFIRMED')
+    </update>
+
+    <!-- 상태 전이. fromStatus가 맞을 때만 반영 -->
+    <update id="changeStatus">
+        UPDATE Reservation
+        SET status = #{toStatus}, cancel_reason = #{reason}
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <update id="linkRental">
+        UPDATE Reservation
+        SET rental_id = #{rentalId}
+        WHERE id = #{id}
+          AND status = 'IN_USE'
+    </update>
+
+    <select id="findDueIds" resultType="long">
+        SELECT id
+        FROM Reservation
+        WHERE status = 'CONFIRMED'
+          AND start_date &lt;= #{today}
+        ORDER BY id
+    </select>
+
+    <select id="findOpenIdsByItem" resultType="long">
+        SELECT id FROM Reservation
+        WHERE item_id = #{itemId} AND status IN ('HELD', 'CONFIRMED')
+        ORDER BY id
+    </select>
+
+    <select id="findOpenIdsByUser" resultType="long">
+        SELECT id FROM Reservation
+        WHERE user_id = #{userId} AND status IN ('HELD', 'CONFIRMED')
+        ORDER BY id
+    </select>
+
+    <select id="findOpenIdsByBrand" resultType="long">
+        SELECT v.id
+        FROM Reservation v
+                 JOIN Item i ON v.item_id = i.id
+        WHERE i.brand_id = #{brandId} AND v.status IN ('HELD', 'CONFIRMED')
+        ORDER BY v.id
+    </select>
+
+    <!-- 회원 화면: 상품 이름만 함께. 비밀번호·주소는 조회하지 않음 -->
+    <select id="findMine" resultType="com.lec.spring.domain.Reservation">
+        SELECT v.id,
+               v.user_id        AS userId,
+               v.item_id        AS itemId,
+               v.rental_id      AS rentalId,
+               v.start_date     AS startDate,
+               v.end_date       AS endDate,
+               v.blocked_until  AS blockedUntil,
+               v.status,
+               v.cancel_reason  AS cancelReason,
+               v.created_at     AS createdAt,
+               i.name           AS itemName
+        FROM Reservation v
+                 JOIN Item i ON v.item_id = i.id
+        WHERE v.user_id = #{userId}
+        ORDER BY v.start_date DESC, v.id DESC
+    </select>
+
+    <!-- 브랜드 화면: 확정 예약만, 시작일 순. 회원 아이디만 포함 (주소·비밀번호 제외) -->
+    <select id="findUpcomingOfBrand" resultType="com.lec.spring.domain.Reservation">
+        SELECT v.id,
+               v.user_id        AS userId,
+               v.item_id        AS itemId,
+               v.start_date     AS startDate,
+               v.end_date       AS endDate,
+               v.status,
+               i.name           AS itemName,
+               u.username       AS username
+        FROM Reservation v
+                 JOIN Item i ON v.item_id = i.id
+                 JOIN User u ON v.user_id = u.id
+        WHERE i.brand_id = #{brandId}
+          AND v.status = 'CONFIRMED'
+        ORDER BY v.start_date, v.id
     </select>
 
 </mapper>

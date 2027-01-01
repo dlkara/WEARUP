@@ -162,7 +162,10 @@ public class BrandItemController {
                            Model model) {
 
         // - 다른 브랜드의 상품이면 검증 화면 표시나 이미지 교체 전에 거부
-        resourceAccess.requireItemOwner(item.getId());
+        Item saved = resourceAccess.requireItemOwner(item.getId());
+
+        // - 삭제 여부는 요청값을 무시하고 저장된 값을 씀. 수정 화면으로 상품을 지우지 못하게 함 (삭제는 삭제 요청으로만)
+        item.setIsExist(saved.getIsExist());
 
         // - 대여 가능 선택을 중지 여부로 바꿔 저장. 검증 실패 화면에도 같은 값을 유지
         // - 대여 중인 상품은 이 값을 바꿔도 반납 전까지 대여 불가

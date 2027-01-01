@@ -31,8 +31,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // 조건 3: 구독 사용자 → 대여 진행
-            window.location.href = "/order/detail/" + itemId;
+            // 조건 3: 날짜를 고르지 않았으면 안내 (달력 스크립트가 고른 날짜를 data-start에 넣음)
+            const startDate = this.dataset.start;
+            if (!startDate) {
+                alert("날짜를 선택해 주세요.");
+                return;
+            }
+
+            // 조건 4: 구독 사용자 → 고른 날짜로 대여(오늘)·예약(이후) 화면 이동
+            window.location.href = "/order/detail/" + itemId + "?startDate=" + encodeURIComponent(startDate);
         });
     }
 });

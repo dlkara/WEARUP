@@ -67,6 +67,7 @@ class OwnershipHttpTest {
     @MockitoBean com.lec.spring.config.PrincipalService principalService;
     @MockitoBean PostService postService;
     @MockitoBean ItemService itemService;
+    @MockitoBean com.lec.spring.service.ReservationService reservationService;
     @MockitoBean UserService userService;
     @MockitoBean ItemAttachmentService itemAttachments;
     @MockitoBean PostRepository posts;

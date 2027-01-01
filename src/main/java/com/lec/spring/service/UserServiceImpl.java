@@ -16,7 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
 import java.util.List;
@@ -42,7 +44,9 @@ public class UserServiceImpl implements UserService {
     private final PaymentRepository paymentRepository;
     private final ResourceAccess resourceAccess;
     private final NotificationService notificationService;
-    
+    private final ReservationService reservationService;
+    private final PlatformTransactionManager transactionManager;
+
     @Override
     public User findById(Long id) {
         return userRepository.findById(id);
@@ -169,7 +173,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void markAsDeleted(Long userId) {
-        userRepository.updateStatusToDeleted(userId);
+        // - 회원 행을 먼저 잠가 대여 판정과 탈퇴가 동시에 일어나지 않게 함
+        // - 대여 중이면 0행이라 탈퇴와 예약 취소를 하지 않고 거절
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            userRepository.lockById(userId);
+            if (userRepository.updateStatusToDeleted(userId) == 0) {
+                throw new RentalRejectedException("대여 중인 아이템이 있어 탈퇴할 수 없습니다.");
+            }
+        });
+        // - 탈퇴한 회원의 아직 끝나지 않은 예약 취소 (탈퇴가 커밋된 뒤)
+        reservationService.cancelAllOfUser(userId);
     }
 
     @Override
@@ -177,6 +190,8 @@ public class UserServiceImpl implements UserService {
         Long brandId = resourceAccess.requireOverdueCustomer(userId);
         userRepository.updateStatusAccount(userId, "INACTIVE");
         MutationLog.success("SUSPEND", "USER", userId, brandId);
+        // - 정지된 회원은 새 대여·예약이 안 되므로 남은 예약도 취소
+        reservationService.cancelAllOfUser(userId);
         notificationService.notifyUser(userId, "연체로 계정이 정지되어 새로 대여할 수 없습니다. 상품을 반납한 뒤 관리자에게 문의해 주세요.", "/user/mypage/detail", null);
     }
 

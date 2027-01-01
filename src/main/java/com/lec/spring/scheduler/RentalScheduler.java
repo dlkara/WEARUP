@@ -19,6 +19,12 @@ public class RentalScheduler {
         notificationService.notifyReturns();
     }
 
+    // - 예약 시작일 처리. 매분 실행해 서버가 잠시 내려갔다 올라와도 그날 안에 따라잡음
+    @Scheduled(cron = "0 * * * * *", zone = "Asia/Seoul")
+    public void startReservations() {
+        rentalService.startDueReservations();
+    }
+
     @Scheduled(cron = "0 30 4 * * *", zone = "Asia/Seoul")
     public void deleteOldNotifications() {
         notificationService.deleteOld();

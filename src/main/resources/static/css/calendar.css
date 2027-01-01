@@ -1,0 +1,138 @@
+/* 상품 상세의 대여·예약 달력 */
+.item-calendar-section {
+    margin-top: 24px;
+}
+
+.calendar-summary {
+    margin: 8px 0 12px;
+    font-weight: 600;
+}
+
+.item-calendar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.calendar-month {
+    min-width: 260px;
+    flex: 1 1 260px;
+    max-width: 420px;
+}
+
+.calendar-title {
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-weekday {
+    text-align: center;
+    font-size: 12px;
+    color: #777;
+    padding: 4px 0;
+}
+
+.calendar-blank {
+    display: block;
+}
+
+.calendar-day {
+    height: 36px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+}
+
+.calendar-day:hover:not(:disabled) {
+    border-color: #333;
+}
+
+.calendar-day.selected {
+    background: #222;
+    color: #fff;
+    border-color: #222;
+}
+
+.calendar-day.blocked,
+.calendar-day:disabled {
+    background: #f3f3f3;
+    color: #b5b5b5;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.calendar-day:focus-visible {
+    outline: 2px solid #333;
+    outline-offset: 2px;
+}
+
+/* 횟수 소진: 예약됨(빗금)과 달리 빗금 없이 점선 테두리로 구분 */
+.calendar-day.quota-full:disabled {
+    background: #fafafa;
+    color: #8a8a8a;
+    border: 1px dashed #999;
+    text-decoration: none;
+    cursor: not-allowed;
+}
+
+/* 범례 */
+.calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #555;
+}
+
+.calendar-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.calendar-legend-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+.calendar-legend-swatch.legend-available {
+    background: #fff;
+    border: 1px solid #ddd;
+}
+
+.calendar-legend-swatch.legend-blocked {
+    background: #f3f3f3;
+    border: 1px solid #ddd;
+}
+
+.calendar-legend-swatch.legend-quota-full {
+    background: #fafafa;
+    border: 1px dashed #999;
+}
+
+.reservation-cancel-btn {
+    width: auto;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .reservation-table th,
+    .reservation-table td {
+        padding: 10px 8px;
+    }
+}

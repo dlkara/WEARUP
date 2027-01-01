@@ -27,8 +27,14 @@
 				<polyline points="22 4 12 14.01 9 11.01"></polyline>
 			</svg>
 		</div>
-		<h3 class="completion-message">대여가 성공적으로 완료되었습니다</h3>
-		<p class="completion-description">상품은 영업일 기준 1-2일 내에 발송될 예정입니다.</p>
+		<h3 class="completion-message" th:unless="${booked}">대여가 성공적으로 완료되었습니다</h3>
+		<h3 class="completion-message" th:if="${booked}">예약 완료</h3>
+		<p class="completion-description" th:unless="${booked}">상품은 영업일 기준 1-2일 내에 발송될 예정입니다.</p>
+		<p class="completion-description" th:if="${booked}">
+			<span th:text="${#temporals.format(startDate, 'yyyy년 M월 d일')}"></span> 시작 ·
+			<span th:text="${#temporals.format(dueDate, 'yyyy년 M월 d일')}"></span> 반납 예정으로 예약되었습니다.
+			시작일에 배송을 준비합니다. 예약 내역은 <a th:href="@{/user/reservations}">예약 내역</a>에서 확인하거나 취소할 수 있습니다.
+		</p>
 	</div>
 
 	<!-- 상품 정보 섹션 -->

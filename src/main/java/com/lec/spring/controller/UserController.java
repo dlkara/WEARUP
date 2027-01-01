@@ -10,6 +10,7 @@ import com.lec.spring.repository.PlanRepository;
 import com.lec.spring.security.ResourceAccess;
 import com.lec.spring.service.PaymentService;
 import com.lec.spring.service.PostService;
+import com.lec.spring.service.RentalRejectedException;
 import com.lec.spring.service.RentalService;
 import com.lec.spring.service.ReservationService;
 import com.lec.spring.service.UserService;
@@ -121,6 +122,27 @@ public class UserController {
 		model.addAttribute("user", user);
 	}
 	
+	// 내 예약 목록 (회원 전용. 브랜드 계정이면 403)
+	@GetMapping("/reservations")
+	public String myReservations(Model model) {
+		Long userId = resourceAccess.requireUserId();
+		model.addAttribute("reservations", reservationService.findMine(userId));
+		model.addAttribute("today", KoreaTime.today());
+		return "user/reservations";
+	}
+
+	// 예약 취소. 시작 전인 본인 예약만 (서비스에서 판정)
+	@PostMapping("/reservations/{id}/cancel")
+	public String cancelReservation(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+		try {
+			reservationService.cancel(id);
+			redirectAttributes.addFlashAttribute("msg", "예약을 취소했습니다.");
+		} catch (RentalRejectedException e) {
+			redirectAttributes.addFlashAttribute("error", e.getMessage());
+		}
+		return "redirect:/user/reservations";
+	}
+
 	@PostMapping("/withdraw")
 	public String withdraw(@AuthenticationPrincipal PrincipalUserDetails principal, RedirectAttributes redirectAttributes,
 	                       HttpServletRequest request, HttpServletResponse response) {
@@ -131,7 +153,13 @@ public class UserController {
 			return "redirect:/user/mypage/detail";  // 또는 적절한 마이페이지/에러 페이지로
 		}
 
-		userService.markAsDeleted(userId);  // status_account = 'DELETED'
+		try {
+			userService.markAsDeleted(userId);  // status_account = 'DELETED'
+		} catch (RentalRejectedException e) {
+			// - 조회 뒤에 대여가 생긴 경우. 위와 같은 안내만 하고 로그아웃하지 않음
+			redirectAttributes.addFlashAttribute("error", "대여 중인 아이템이 있어 탈퇴할 수 없습니다.");
+			return "redirect:/user/mypage/detail";
+		}
 		new SecurityContextLogoutHandler().logout(request, response, null);
 		return "redirect:/login?logout";
 	}

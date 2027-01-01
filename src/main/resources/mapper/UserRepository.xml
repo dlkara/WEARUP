@@ -100,10 +100,17 @@
         UPDATE User SET point = GREATEST(point - #{amount}, 0) WHERE id = #{id}
     </update>
 
+    <!-- 탈퇴 처리. 대여 중(반납 전 RENTED/OVERDUE)인 회원은 0행 (countActiveRentalsByUserId와 같은 기준) -->
     <update id="updateStatusToDeleted" parameterType="long">
         UPDATE User
         SET status_account = 'DELETED'
         WHERE id = #{userId}
+          AND NOT EXISTS (
+              SELECT 1 FROM Rental r
+              WHERE r.user_id = User.id
+                AND r.returned_at IS NULL
+                AND r.status IN ('RENTED', 'OVERDUE')
+          )
     </update>
 
 

@@ -29,14 +29,16 @@ public class BrandServiceImpl implements BrandService {
     private final BrandRepository brandRepository;
     private final ItemRepository itemRepository;
     private final NotificationService notificationService;
+    private final ReservationService reservationService;
 
     public BrandServiceImpl(PasswordEncoder passwordEncoder, AuthorityRepository authorityRepository, SqlSession sqlSession, ItemRepository itemRepository,
-                            NotificationService notificationService) {
+                            NotificationService notificationService, ReservationService reservationService) {
         this.passwordEncoder = passwordEncoder;
         this.authorityRepository = authorityRepository;
         this.brandRepository = sqlSession.getMapper(BrandRepository.class);
         this.itemRepository = itemRepository;
         this.notificationService = notificationService;
+        this.reservationService = reservationService;
     }
 
     // 브랜드 회원가입 처리
@@ -93,7 +95,10 @@ public class BrandServiceImpl implements BrandService {
     @Override
     public int myDelete(Long id) {
         itemRepository.markAllItemsAsNotExistByBrandId(id);
-        return brandRepository.deactivate(id); // is_actived = false 처리
+        int updated = brandRepository.deactivate(id); // is_actived = false 처리
+        // - 브랜드 상품에 남은 예약 취소. 상태 변경 뒤에 실행
+        reservationService.cancelAllOfBrand(id);
+        return updated;
     }
 
     @Override

@@ -2234,6 +2234,10 @@ hr {
     .cancel-btn {
         width: 100%;
     }
+    /* 세로 배치에서 버튼 높이가 줄어들지 않게 함 */
+    .rental-confirm-btn {
+        flex: none;
+    }
     .completion-section,
     .order-section,
     .notice-section {

@@ -41,5 +41,10 @@ public interface ItemRepository {
     // 반납되지 않은 대여가 있는지
     boolean isRented(Long id);
 
-}
 
+    // 대여 시작 시 대여 중으로 표시 (중지 상태와 무관)
+    int markRented(Long id);
+
+    // 예약 판정용 원래 플래그 (is_available, is_paused, is_exist)
+    Item findFlags(Long id);
+}

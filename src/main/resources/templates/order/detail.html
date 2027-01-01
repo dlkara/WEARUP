@@ -85,6 +85,27 @@
 			<div class="remain-section">
 				<input type="hidden" name="remainCnt" th:value="${remainCnt}">
 				<input type="hidden" name="totalCnt" th:value="${totalCnt}">
+				<!-- 날짜를 골라 들어온 경우에만 보내서 확정 후 같은 날짜 화면으로 돌아오게 함 -->
+				<input type="hidden" name="startDate" th:value="${startDate}" th:if="${startParam != null}">
+			</div>
+
+			<!-- 대여 기간: 오늘 대여 또는 미래 예약 -->
+			<div class="order-section">
+				<div class="section-subtitle">대여 기간</div>
+				<div class="product-info">
+					<div class="info-row">
+						<div class="info-label">시작일</div>
+						<div class="info-value highlight" th:text="${#temporals.format(startDate, 'yyyy년 M월 d일')}"></div>
+					</div>
+					<div class="info-row">
+						<div class="info-label">반납 예정일</div>
+						<div class="info-value" th:text="${#temporals.format(dueDate, 'yyyy년 M월 d일')}"></div>
+					</div>
+					<div class="info-row">
+						<div class="info-label">이 주 남은 횟수</div>
+						<div class="info-value" th:text="${remainCnt} + '회'"></div>
+					</div>
+				</div>
 			</div>
 			
 			
@@ -128,7 +149,8 @@
 			
 			<!-- 버튼 영역 -->
 			<div class="form-actions">
-				<button type="submit" class="rental-confirm-btn">대여 확정하기</button>
+				<button type="submit" class="rental-confirm-btn"
+						th:text="${isBooking} ? '예약 확정하기' : '대여 확정하기'">대여 확정하기</button>
 				<button type="button" class="cancel-btn" data-back>이전으로</button>
 			</div>
 		</form>
