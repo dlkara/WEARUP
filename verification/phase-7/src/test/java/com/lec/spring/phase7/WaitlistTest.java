@@ -26,6 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -40,8 +41,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -86,6 +90,8 @@ class WaitlistTest {
     @Autowired UserService userService;
     // - 매분 도는 작업이 끼어들지 않도록 가짜로 바꿈. 배정·만료는 테스트가 직접 부름
     @MockitoBean RentalScheduler rentalScheduler;
+    // - 배정 한 번을 실패시키는 용도. 나머지 호출은 실제 동작
+    @MockitoSpyBean WaitlistAllocator allocatorSpy;
 
     @BeforeEach void seed() {
         new ResourceDatabasePopulator(new FileSystemResource("ERD/wearup_ddl.sql")).execute(dataSource);
@@ -453,6 +459,76 @@ class WaitlistTest {
         itemService.update(item);
         assertThat(waitStatus(waitId(2, 1, d))).isEqualTo("OFFERED");
         assertThat(num("SELECT COUNT(*) FROM Reservation WHERE item_id=1 AND user_id=2 AND status='HELD'")).isEqualTo(1);
+    }
+
+    // - 중지 해제 저장과 다른 회원의 동시 예약: 차례 보유자가 항상 날짜를 잡고, 예약은 하나도 성공하지 못함
+    @Test void unpauseRacingWithReservesKeepsTheDateForTheWaiter() throws Exception {
+        LocalDate d = KoreaTime.today().plusDays(3);
+        // - 회원 12를 추가해 예약 시도 회원을 10명(3~12)으로 맞춤
+        db.update("INSERT INTO User(id, auth_id, username, password, name) VALUES (12,1,'user12',?,'이름')", HASH);
+        db.update("UPDATE User SET plan_id=1, status_plan='ACTIVE', paid_at=NOW() WHERE id = 12");
+        for (int round = 0; round < 5; round++) {
+            resetBookings();
+            pausedWithFreeWaitingDate(d);
+            Item unpause = itemService.detail(1L);
+            unpause.setIsPaused(false);
+
+            AtomicInteger reserved = new AtomicInteger();
+            List<Callable<Boolean>> tasks = new ArrayList<>();
+            tasks.add(() -> { itemService.update(unpause); return true; });
+            for (long member = 3; member <= 12; member++) tasks.add(reserveAfterUnpause(reserved, member, 1, d));
+            together(tasks);
+
+            assertThat(reserved.get()).as("round %s", round).isZero();
+            assertThat(waitStatus(waitId(2, 1, d))).as("round %s", round).isEqualTo("OFFERED");
+            assertThat(num("SELECT COUNT(*) FROM Reservation WHERE item_id=1 AND user_id=2 AND status='HELD'"))
+                    .as("round %s", round).isEqualTo(1);
+            assertThat(num("SELECT COUNT(*) FROM Reservation WHERE item_id=1 AND status='CONFIRMED'"))
+                    .as("round %s", round).isZero();
+        }
+    }
+
+    // - 저장이 성공했는데 배정이 실패하면 중지 해제도 취소되어야 함
+    @Test void failedOfferRollsBackTheUnpause() {
+        LocalDate d = KoreaTime.today().plusDays(3);
+        pausedWithFreeWaitingDate(d);
+        Item unpause = itemService.detail(1L);
+        unpause.setIsPaused(false);
+
+        doThrow(new IllegalStateException("offer failed")).doCallRealMethod()
+                .when(allocatorSpy).offerNext(any());
+        assertThatThrownBy(() -> itemService.update(unpause)).isInstanceOf(IllegalStateException.class)
+                .hasMessage("offer failed");
+
+        assertThat(num("SELECT COUNT(*) FROM Item WHERE id=1 AND is_paused=true")).isEqualTo(1);
+        assertThat(waitStatus(waitId(2, 1, d))).isEqualTo("WAITING");
+        assertThat(num("SELECT COUNT(*) FROM Reservation WHERE item_id=1 AND status='HELD'")).isZero();
+    }
+
+    // - 상품을 중지한 상태에서 d의 대기가 남고 날짜는 비어 있음. 날짜는 중지 중 예약 취소로 비움
+    private void pausedWithFreeWaitingDate(LocalDate d) {
+        confirmed(1, 11, d);
+        join(2, 1, d);
+        db.update("UPDATE Item SET is_paused = true, is_available = false WHERE id = 1");
+        cancelAs(11, reservationId(11, 1, d));
+    }
+
+    // - 중지 중이면 거절될 때까지 다시 시도 (해제 순간을 놓치지 않도록). 성공하면 wins를 올림
+    private Callable<Boolean> reserveAfterUnpause(AtomicInteger wins, long memberId, long itemId, LocalDate d) {
+        return () -> {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < deadline) {
+                try {
+                    reserve(memberId, itemId, d);
+                    wins.incrementAndGet();
+                    return true;
+                } catch (RentalRejectedException e) {
+                    if (!"대여를 중지한 상품입니다.".equals(e.getMessage())) return false;
+                    Thread.sleep(1);
+                }
+            }
+            return false;
+        };
     }
 
     @Test void startJobCancellationOffersTheWaitingDate() {

@@ -188,19 +188,6 @@ public class ReservationServiceImpl implements ReservationService {
         closeWaitingEach(waitlistRepository.findWaitingOfUser(userId), null);
     }
 
-    @Override
-    public void offerWaiting(Long itemId) {
-        try {
-            LockRetry.run(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-                itemRepository.lockById(itemId);
-                waitlistAllocator.offerNext(itemId);
-            }));
-        } catch (RuntimeException e) {
-            // - 실패해도 화면 저장은 성공으로 둠. 매분 작업이 같은 배정을 다시 시도
-            log.error("event=WAIT_OFFER_FAILED itemId={} reasonCode=OFFER_TRANSACTION_FAILED", itemId, e);
-        }
-    }
-
     // - 한 건이 실패해도 나머지는 계속 닫음. 실패한 번호는 로그에 남김
     // - notifyReason이 null이면 회원에게 알리지 않음 (탈퇴)
     private void closeWaitingEach(List<Waitlist> waits, String notifyReason) {

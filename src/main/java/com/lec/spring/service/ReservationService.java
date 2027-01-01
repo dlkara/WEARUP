@@ -29,9 +29,6 @@ public interface ReservationService {
     // 브랜드 탈퇴·상품 삭제 때 대기도 닫음 (cancelAllOfItem·cancelAllOfBrand에서 처리). 회원 탈퇴: 회원의 대기 전부 취소
     void closeWaitingOfUser(Long userId);
 
-    // 상품을 다시 대여 가능하게 됐을 때 (중지 해제 등) 대기 순서대로 차례를 줌. 실패해도 예외를 던지지 않음
-    void offerWaiting(Long itemId);
-
     // 달력: 대여 가능한 시작일 범위와 막힌 날짜 목록. userId가 null이면 비회원
     Calendar calendar(Long itemId, Long userId);
 
